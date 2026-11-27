@@ -24,7 +24,7 @@ in
   flake.modules.homeManager.sops-config =
     { config, pkgs, ... }:
     {
-      home.file."${lib.removePrefix "${config.home.homeDirectory}/" config.repoPath}/.sops.yaml".source =
+      home.file."${config.repoName}/.sops.yaml".source =
         (pkgs.formats.yaml { }).generate "sops-config.yaml"
           rules;
     };

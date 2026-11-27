@@ -83,6 +83,10 @@
       {
         ssid = "- DEN Airport Free WiFi";
       }
+      {
+        ssid = "Fruita5663";
+        pskRaw = "ext:psk_wrig";
+      }
     ];
   };
 

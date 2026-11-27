@@ -17,6 +17,7 @@ in
     inputs.self.modules.nixos.fleet
     inputs.self.modules.nixos.headless
     inputs.self.modules.nixos.pxe
+    inputs.sops-nix.nixosModules.sops
   ];
 
   environment.systemPackages = with pkgs; [
@@ -153,6 +154,12 @@ in
   };
 
   services.harmonia.cache.enable = true;
+
+  sops = {
+    defaultSopsFile = ../../secrets/router.yaml;
+    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+    secrets."host_ca" = { };
+  };
 
   system.extraDependencies =
     config.fleet.nodes
