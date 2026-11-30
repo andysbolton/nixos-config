@@ -17,7 +17,6 @@
     inputs.sops-nix.nixosModules.sops
     inputs.self.modules.nixos.fleet
     inputs.self.modules.nixos.fleet-ssh
-    inputs.self.modules.nixos.host-cert-signer
   ];
 
   monitors = {

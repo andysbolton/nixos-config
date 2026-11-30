@@ -116,6 +116,7 @@ in
     lynx # terminal web browser
     mdcat
     nh # helper CLI for Nix/Home Manager workflows
+    nix-diff
     nix-tree
     nixfmt
     nodejs_24 # Node.js runtime — npx for MCP servers & general tooling
