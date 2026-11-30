@@ -66,7 +66,7 @@ in
               fi
 
               name=$(echo "$device" | jq -r '.name')
-              principals=($REMOTE_ADDR)
+              principals=("$REMOTE_ADDR" "$name" "$name.home.arpa")
               mapfile -t extraPrincipals < <(echo "$device" | jq -r '.extraPrincipals | (. // []) | .[]')
               principals+=("''${extraPrincipals[@]}")
 
@@ -89,7 +89,7 @@ in
       };
     };
 
-    host-cert-client = { pkgs, ... }: {
+    host-cert = { pkgs, ... }: {
       services.openssh.settings.HostCertificate = "/etc/ssh/ssh_host_ed25519_key-cert.pub";
 
       systemd.services.host-cert-request = {

@@ -9,6 +9,7 @@
   imports = [
     ./_monitors.nix
     inputs.self.modules.nixos.base
+    inputs.self.modules.nixos.fleet-ssh
   ];
 
   boot.plymouth.enable = true;

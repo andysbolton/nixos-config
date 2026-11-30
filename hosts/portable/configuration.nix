@@ -154,15 +154,6 @@
     };
   };
 
-  services.meshcentral = {
-    enable = true;
-    settings.settings = {
-      cert = "portable.tail4b1b78.ts.net";
-      mpsAliasHost = "portable.tail4b1b78.ts.net";
-      mpsAliasPort = 10000;
-    };
-  };
-
   networking = {
     hostName = "portable";
   };

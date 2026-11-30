@@ -16,7 +16,7 @@ in
     inputs.self.modules.nixos.base
     inputs.self.modules.nixos.fleet
     inputs.self.modules.nixos.headless
-    inputs.self.modules.nixos.host-cert-client
+    inputs.self.modules.nixos.host-cert
     inputs.self.modules.nixos.host-cert-signer
     inputs.self.modules.nixos.pxe
     inputs.sops-nix.nixosModules.sops
