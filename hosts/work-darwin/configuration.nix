@@ -13,6 +13,7 @@ in
     ../../modules/_theme.nix
     ../../modules/_optnix.nix
     inputs.self.modules.darwin.nixpkgs
+    inputs.self.modules.darwin.remote-access
   ];
 
   nixpkgs.hostPlatform.system = "aarch64-darwin";
@@ -123,10 +124,6 @@ in
       };
     in
     {
-      tailscale.enable = true;
-
-      eternal-terminal.enable = true;
-
       skhd = {
         enable = true;
         skhdConfig =
@@ -330,11 +327,6 @@ in
   launchd.user.agents.yabai.serviceConfig = {
     StandardOutPath = "/tmp/yabai.log";
     StandardErrorPath = "/tmp/yabai.err.log";
-  };
-
-  launchd.daemons.tailscaled.serviceConfig = {
-    StandardOutPath = "/tmp/tailscaled.log";
-    StandardErrorPath = "/tmp/tailscaled.err.log";
   };
 
   system.defaults = {

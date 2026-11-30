@@ -1,6 +1,6 @@
 {
-  config,
   inputs,
+  lib,
   ...
 }:
 {
@@ -9,14 +9,17 @@
     ./hardware-configuration.nix
     inputs.self.modules.nixos.base
     inputs.self.modules.nixos.fleet
+    inputs.self.modules.nixos.fleet-ssh
     inputs.self.modules.nixos.headless
   ];
 
   # Remove after referencing hardware.nix
   nixpkgs.hostPlatform = "x86_64-linux";
 
+  virtualisation.vmVariant.boot.resumeDevice = lib.mkForce "";
+
   networking = {
-    hostName = config.fleet.device.name;
+    hostName = "";
     useNetworkd = true;
     useDHCP = false;
   };

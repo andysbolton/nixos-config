@@ -1,5 +1,18 @@
 { config, lib, ... }:
 {
+  flake.modules.nixos.fleet-ssh = {
+    programs.ssh.knownHosts = {
+      router = {
+        certAuthority = true;
+        extraHostNames = [
+          "router.tail4b1b78.ts.net"
+          "10.0.10.*"
+        ];
+        publicKeyFile = ../../keys/host_ca.pub;
+      };
+    };
+  };
+
   flake.modules.homeManager.fleet-ssh = {
     programs.ssh.settings = lib.mapAttrs (
       name: device:

@@ -16,6 +16,8 @@ in
     inputs.self.modules.nixos.base
     inputs.self.modules.nixos.fleet
     inputs.self.modules.nixos.headless
+    inputs.self.modules.nixos.host-cert-client
+    inputs.self.modules.nixos.host-cert-signer
     inputs.self.modules.nixos.pxe
     inputs.sops-nix.nixosModules.sops
   ];
@@ -49,6 +51,8 @@ in
       ];
     };
   };
+
+  hostCertSigner.firewallInterfaces = [ "enp1s0" ];
 
   systemd.network = {
     enable = true;
@@ -88,6 +92,7 @@ in
           reservations = lib.mapAttrsToList (_: d: {
             hw-address = d.mac;
             ip-address = d.ip;
+            hostname = d.name;
           }) config.fleet.devices;
           option-data = [
             {

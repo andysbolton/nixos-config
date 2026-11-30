@@ -15,6 +15,9 @@
     ../../modules/_vpn.nix
     ../../modules/_wireless.nix
     inputs.sops-nix.nixosModules.sops
+    inputs.self.modules.nixos.fleet
+    inputs.self.modules.nixos.fleet-ssh
+    inputs.self.modules.nixos.host-cert-signer
   ];
 
   monitors = {
@@ -151,7 +154,14 @@
     };
   };
 
-  services.meshcentral.enable = true;
+  services.meshcentral = {
+    enable = true;
+    settings.settings = {
+      cert = "portable.tail4b1b78.ts.net";
+      mpsAliasHost = "portable.tail4b1b78.ts.net";
+      mpsAliasPort = 10000;
+    };
+  };
 
   networking = {
     hostName = "portable";

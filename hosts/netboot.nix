@@ -33,9 +33,12 @@ in
     "${modulesPath}/installer/netboot/netboot-minimal.nix"
     inputs.self.modules.nixos.me
     inputs.self.modules.nixos.fleet
+    inputs.self.modules.nixos.host-cert-client
   ];
 
   users.users.root.openssh.authorizedKeys.keyFiles = [ ../keys/andy-ed25519.pub ];
+
+  boot.supportedFilesystems.zfs = lib.mkForce false;
 
   environment.etc."fleet/nodes.json".text =
     config.fleet.nodes
@@ -59,36 +62,52 @@ in
     fleetWhoami
   ];
 
-  systemd.services.installer = {
-    wantedBy = [
-      "multi-user.target"
-    ];
-    wants = [ "network-online.target" ];
-    after = [ "network-online.target" ];
-    path = [
-      config.nix.package
-      config.system.build.nixos-install
-      pkgs.jq
-    ];
-    script = ''
-      node=$(${fleetWhoamiExe})
-
-      toplevel=$(echo "$node" | jq -r ".toplevel")
-      diskoScript=$(echo "$node" | jq -r ".diskoScript")
-
-      nix-store --realize "$diskoScript"
-      "$diskoScript"
-
-      nixos-install --system "$toplevel" --no-root-password
-
-      reboot
-    '';
-    serviceConfig = {
-      ExecCondition = fleetWhoamiExe;
-      Type = "oneshot";
-      StandardOutput = "journal+console";
+  systemd = {
+    paths.installer = {
+      wantedBy = [ "multi-user.target" ];
+      pathConfig.PathExists = config.services.openssh.settings.HostCertificate;
     };
-    unitConfig.ConditionKernelCommandLine = "fleet.wipe";
+
+    services.installer = {
+      description = "Install NixOS";
+      wants = [ "network-online.target" ];
+      after = [
+        "network-online.target"
+      ];
+      path = [
+        config.nix.package
+        config.system.build.nixos-install
+        pkgs.jq
+      ];
+      script = ''
+        node=$(${fleetWhoamiExe})
+
+        if [ -z "$node" ]; then
+          echo "No node found for this MAC address." >&2
+          exit 1
+        fi
+
+        name=$(echo "$node" | jq -r ".name")
+        toplevel=$(echo "$node" | jq -r ".toplevel")
+        diskoScript=$(echo "$node" | jq -r ".diskoScript")
+
+        nix-store --realize "$diskoScript"
+        "$diskoScript"
+
+        cp -a --parents /etc/ssh/ssh_host_ed25519* /mnt
+        echo "$name" > /mnt/etc/hostname
+
+        nixos-install --system "$toplevel" --no-root-password
+
+        reboot
+      '';
+      serviceConfig = {
+        ExecCondition = fleetWhoamiExe;
+        Type = "oneshot";
+        StandardOutput = "journal+console";
+      };
+      unitConfig.ConditionKernelCommandLine = "fleet.wipe";
+    };
   };
 
   nix.settings = {
