@@ -4,11 +4,7 @@
   ...
 }:
 let
-  flakeName =
-    if pkgs.stdenv.isDarwin then
-      "${osConfig.networking.hostName}-darwin"
-    else
-      osConfig.networking.hostName;
+  flakeName = osConfig.networking.hostName;
   rebuildCmd =
     if pkgs.stdenv.isDarwin then
       "sudo darwin-rebuild switch --flake .#${flakeName}"
