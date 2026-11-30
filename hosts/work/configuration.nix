@@ -12,7 +12,9 @@ in
   imports = [
     ../../modules/_theme.nix
     ../../modules/_optnix.nix
+    inputs.self.modules.darwin.me
     inputs.self.modules.darwin.nixpkgs
+    inputs.self.modules.darwin.remote-access
   ];
 
   nixpkgs.hostPlatform.system = "aarch64-darwin";
@@ -20,12 +22,6 @@ in
   networking.hostName = "work";
 
   theme.fontSize = 13;
-
-  users.users.andybolton = {
-    home = "/Users/andybolton";
-  };
-
-  system.primaryUser = "andybolton";
 
   nix.settings = {
     experimental-features = [
@@ -72,8 +68,8 @@ in
     onActivation = {
       # "zap" removes manually installed brews and casks
       cleanup = "zap";
-      autoUpdate = true;
-      upgrade = true;
+      autoUpdate = false;
+      upgrade = false;
     };
     taps = [ "koekeishiya/formulae" ];
     brews = [
@@ -123,10 +119,6 @@ in
       };
     in
     {
-      tailscale.enable = true;
-
-      eternal-terminal.enable = true;
-
       skhd = {
         enable = true;
         skhdConfig =
@@ -330,11 +322,6 @@ in
   launchd.user.agents.yabai.serviceConfig = {
     StandardOutPath = "/tmp/yabai.log";
     StandardErrorPath = "/tmp/yabai.err.log";
-  };
-
-  launchd.daemons.tailscaled.serviceConfig = {
-    StandardOutPath = "/tmp/tailscaled.log";
-    StandardErrorPath = "/tmp/tailscaled.err.log";
   };
 
   system.defaults = {

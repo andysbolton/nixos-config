@@ -15,6 +15,9 @@
     ../../modules/_vpn.nix
     ../../modules/_wireless.nix
     inputs.sops-nix.nixosModules.sops
+    inputs.self.modules.nixos.fleet
+    inputs.self.modules.nixos.fleet-ssh
+    inputs.self.modules.nixos.host-cert-signer
   ];
 
   monitors = {
@@ -83,6 +86,10 @@
       {
         ssid = "- DEN Airport Free WiFi";
       }
+      {
+        ssid = "Fruita5663";
+        pskRaw = "ext:psk_wrig";
+      }
     ];
   };
 
@@ -146,8 +153,6 @@
       };
     };
   };
-
-  services.meshcentral.enable = true;
 
   networking = {
     hostName = "portable";

@@ -16,7 +16,10 @@ in
     inputs.self.modules.nixos.base
     inputs.self.modules.nixos.fleet
     inputs.self.modules.nixos.headless
+    inputs.self.modules.nixos.host-cert
+    inputs.self.modules.nixos.host-cert-signer
     inputs.self.modules.nixos.pxe
+    inputs.sops-nix.nixosModules.sops
   ];
 
   environment.systemPackages = with pkgs; [
@@ -48,6 +51,8 @@ in
       ];
     };
   };
+
+  hostCertSigner.firewallInterfaces = [ "enp1s0" ];
 
   systemd.network = {
     enable = true;
@@ -87,6 +92,7 @@ in
           reservations = lib.mapAttrsToList (_: d: {
             hw-address = d.mac;
             ip-address = d.ip;
+            hostname = d.name;
           }) config.fleet.devices;
           option-data = [
             {
@@ -153,6 +159,12 @@ in
   };
 
   services.harmonia.cache.enable = true;
+
+  sops = {
+    defaultSopsFile = ../../secrets/router.yaml;
+    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+    secrets."host_ca" = { };
+  };
 
   system.extraDependencies =
     config.fleet.nodes

@@ -1,5 +1,20 @@
 { config, lib, ... }:
 {
+  flake.modules.nixos.fleet-ssh = {
+    programs.ssh.knownHosts = {
+      fleet-ca = {
+        certAuthority = true;
+        hostNames = [
+          "10.0.10.*"
+          "*.home.arpa"
+        ]
+        ++ lib.attrNames config.fleet.devices
+        ++ lib.mapAttrsToList (name: _: "${name}.${config.remoteAccess.tailnet}") config.fleet.devices;
+        publicKeyFile = ../../keys/host_ca.pub;
+      };
+    };
+  };
+
   flake.modules.homeManager.fleet-ssh = {
     programs.ssh.settings = lib.mapAttrs (
       name: device:

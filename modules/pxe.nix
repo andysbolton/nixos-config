@@ -23,7 +23,7 @@ in
     config = {
       services.pixiecore = {
         enable = true;
-        openFirewall = false;
+        openFirewall = true;
         kernel = "${netbootBuild.kernel}/bzImage";
         cmdLine = "init=${netbootBuild.toplevel}/init ${toString netbootConfig.boot.kernelParams}${
           if config.pxe.wipe then " fleet.wipe" else ""

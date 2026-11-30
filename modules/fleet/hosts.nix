@@ -8,7 +8,9 @@ let
   deploy-rs = inputs.deploy-rs;
 
   hosts = {
-    router = config.fleet.router;
+    router = config.fleet.router // {
+      remoteBuild = true;
+    };
   }
   // config.fleet.nodes;
 
@@ -35,14 +37,11 @@ let
         user = "root";
         groups = [ device.type ];
         path = deploy-rs.lib.${system}.activate.nixos nixos;
+        remoteBuild = (if device ? remoteBuild then true else false);
       };
     };
 in
 {
   flake.nixosConfigurations = lib.mapAttrs mkHost hosts;
   flake.deploy.nodes = lib.mapAttrs mkDeployNode hosts;
-
-  flake.checks = builtins.mapAttrs (
-    system: deployLib: deployLib.deployChecks inputs.self.deploy
-  ) deploy-rs.lib;
 }

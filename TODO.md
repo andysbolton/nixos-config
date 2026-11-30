@@ -25,7 +25,7 @@
 - [ ] source code actions not doing anything
 - [ ] codeactions: bring back diff
 - [ ] code actions: wrench showing first line, ex: term.lua
-- [ ] treesitter motions would be really helpful
+- [x] treesitter motions would be really helpful
 - [x] portable: vpn
 
 ## rofi

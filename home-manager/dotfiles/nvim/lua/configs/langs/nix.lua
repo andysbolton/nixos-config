@@ -2,7 +2,7 @@ local getflake = string.format([[(builtins.getFlake "%s")]], vim.fn.expand "~/ni
 
 local options
 if vim.uv.os_uname().sysname == "Darwin" then
-  local cfg = getflake .. [[.darwinConfigurations."work-darwin"]]
+  local cfg = getflake .. [[.darwinConfigurations."work"]]
   options = {
     ["nix-darwin"] = { expr = cfg .. ".options" },
     ["home-manager"] = { expr = cfg .. ".options.home-manager.users.type.getSubOptions [ ]" },

@@ -86,8 +86,7 @@
     32400 # Plex Media Server
   ];
 
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 32400 ]; # Plex Media Server
-
+  networking.firewall.interfaces.enp12s0.allowedTCPPorts = [ 4433 ];
   environment.systemPackages = with pkgs; [
     # TODO: move or remove this.
     (retroarch.withCores (
@@ -147,6 +146,14 @@
   #     }
   #   ];
   # };
+
+  services.meshcentral = {
+    enable = true;
+    settings.settings = {
+      cert = "mps.andybolton.sh";
+      mpsAliasHost = "mps.andybolton.sh";
+    };
+  };
 
   services.printing.enable = true;
   # Arkscan/Zebra usually works with standard CUPS drivers,
