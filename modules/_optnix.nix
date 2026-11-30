@@ -9,11 +9,7 @@
 let
   optnixLib = inputs.optnix.mkLib pkgs;
   host = config.networking.hostName;
-  flakeAttr =
-    if pkgs.stdenv.isDarwin then
-      "darwinConfigurations.${host}-darwin"
-    else
-      "nixosConfigurations.${host}";
+  flakeAttr = "nixosConfigurations.${host}";
   user = lib.head (lib.attrNames config.home-manager.users);
   inherit (config.home-manager.users.${user}) repoPath;
 

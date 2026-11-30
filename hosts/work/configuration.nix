@@ -387,8 +387,8 @@ in
       user = config.system.primaryUser;
     in
     ''
-      sudo -u ${user} ${pkgs.desktoppr}/bin/desktoppr scale stretch
       sudo -u ${user} ${pkgs.desktoppr}/bin/desktoppr ${config.theme.wallpaper}
+      sudo -u ${user} ${pkgs.desktoppr}/bin/desktoppr scale stretch
     '';
 
   system.stateVersion = 6;

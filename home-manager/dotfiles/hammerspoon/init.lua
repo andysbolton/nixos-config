@@ -13,7 +13,10 @@ local NO_REMAP = {
 	["dev.vencord.vesktop"] = true,
 }
 local KEEP_CTRL = { h = 1, m = 1, q = 1 } -- Cmd+H/M/Q hide/minimize/quit on macOS
-local NATIVE_CTRL = { ["com.gather.GatherV2"] = { a = 1, c = 1, v = 1, x = 1 } } -- apps whose menus bind these to Ctrl
+local NATIVE_CTRL = { -- apps whose menus bind these to Ctrl
+	["com.gather.GatherV2"] = { a = 1, c = 1, v = 1, x = 1 },
+	["com.microsoft.teams2"] = { a = 1, c = 1, v = 1, x = 1 },
+}
 
 local HOME, END = k.home, k["end"]
 local LEFT, RIGHT, UP, DOWN = k.left, k.right, k.up, k.down
