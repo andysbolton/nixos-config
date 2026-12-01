@@ -108,6 +108,11 @@ if [ "$sops" = true ]; then
   ssh-keygen -q -t ed25519 -f "$ssh_dir/ssh_host_ed25519_key" -N "" -C "" </dev/null
   mkdir -p "$keys_dir"
   nix --experimental-features "nix-command flakes" run nixpkgs#ssh-to-age -- <"$ssh_dir/ssh_host_ed25519_key.pub" >"$keys_dir/age.pub"
+
+  echo '{}' >"$repo_dir/secrets/$host.yaml"
+  SOPS_AGE_RECIPIENTS="$(<"$keys_dir/age.pub"),$(<"$repo_dir/keys/andy.age")" \
+    sops -e -i --config /dev/null "$repo_dir/secrets/$host.yaml"
+  git add "$repo_dir/secrets/$host.yaml"
 fi
 
 if [ "$mode" == "remote" ]; then

@@ -23,7 +23,7 @@ in
     config = {
       services.pixiecore = {
         enable = true;
-        openFirewall = true;
+        openFirewall = false;
         kernel = "${netbootBuild.kernel}/bzImage";
         cmdLine = "init=${netbootBuild.toplevel}/init ${toString netbootConfig.boot.kernelParams}${
           if config.pxe.wipe then " fleet.wipe" else ""
@@ -34,6 +34,7 @@ in
       networking.firewall.interfaces = lib.genAttrs config.pxe.firewallInterfaces (i: {
         allowedTCPPorts = [
           config.services.pixiecore.port
+          config.services.pixiecore.statusPort
         ];
         allowedUDPPorts = [
           67

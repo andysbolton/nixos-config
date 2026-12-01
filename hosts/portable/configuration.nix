@@ -14,6 +14,7 @@
     ../../modules/_steam.nix
     ../../modules/_vpn.nix
     ../../modules/_wireless.nix
+    inputs.self.modules.nixos.pxe
     inputs.sops-nix.nixosModules.sops
   ];
 
@@ -149,6 +150,11 @@
         };
       };
     };
+  };
+
+  pxe = {
+    firewallInterfaces = [ "wlp0s20f3" ];
+    wipe = true;
   };
 
   networking = {

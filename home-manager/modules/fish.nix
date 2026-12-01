@@ -37,6 +37,9 @@ in
           ${pkgs.lib.optionalString (
             osConfig.theme.native.fish != null
           ) "fish_config theme choose ${osConfig.theme.native.fish}"}
+
+          starship init fish | source
+          enable_transience
         '';
 
     functions = {

@@ -54,7 +54,7 @@ in
   };
 
   hostCertSigner.firewallInterfaces = [ "enp1s0" ];
-  tailscaleKeyMinter.firewallInterfaces = [ "enp1s0" ];
+  tailscaleCertSigner.firewallInterfaces = [ "enp1s0" ];
 
   systemd.network = {
     enable = true;
@@ -164,7 +164,7 @@ in
 
   sops =
     let
-      tailscaleWriteTags = "tailscale/oauth/onboarder";
+      tailscaleWriteTags = "tailscale/oauth/write_tags";
     in
     {
       defaultSopsFile = ../../secrets/router.yaml;

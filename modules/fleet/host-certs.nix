@@ -10,9 +10,7 @@ let
     ip = fleet.devices.router.ip;
   };
   devices = fleet.nodes // {
-    router = fleet.router // {
-      extraPrincipals = [ "${fleet.router.name}.${config.remoteAccess.tailnet}" ];
-    };
+    inherit (fleet) router;
   };
   tailnet = config.remoteAccess.tailnet;
 in
@@ -68,8 +66,6 @@ in
 
               name=$(echo "$device" | jq -r '.name')
               principals=("$REMOTE_ADDR" "$name" "$name.home.arpa" "$name.${tailnet}")
-              mapfile -t extraPrincipals < <(echo "$device" | jq -r '.extraPrincipals | (. // []) | .[]')
-              principals+=("''${extraPrincipals[@]}")
 
               tmp_public_key="$(mktemp -d)/$name"
               tmp_cert="$tmp_public_key-cert.pub"
