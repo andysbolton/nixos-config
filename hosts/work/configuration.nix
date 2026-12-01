@@ -13,6 +13,7 @@ in
     ../../modules/_theme.nix
     ../../modules/_optnix.nix
     inputs.self.modules.darwin.fleet-ssh
+    inputs.self.modules.darwin.fish
     inputs.self.modules.darwin.me
     inputs.self.modules.darwin.nixpkgs
     inputs.self.modules.darwin.remote-access

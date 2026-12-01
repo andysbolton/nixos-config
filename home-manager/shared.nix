@@ -210,7 +210,6 @@ in
       ];
     };
     btop.enable = true;
-    fish.enable = true;
     tmux = {
       enable = true;
       keyMode = "vi";

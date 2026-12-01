@@ -1,6 +1,7 @@
 {
-  pkgs,
+  lib,
   osConfig,
+  pkgs,
   ...
 }:
 let
@@ -24,58 +25,19 @@ in
   programs.fish = {
     enable = true;
 
-    generateCompletions = true;
-
-    shellInit =
-      # fish
-      ''
-        fish_vi_key_bindings
-        set fish_cursor_default block blink
-        set fish_cursor_insert line blink
-        set fish_greeting ""
-
-        # Path additions
-        fish_add_path ~/smartwyre/infra-orchestrator/scripts/util
-        fish_add_path ~/bin
-
-        # Key bindings
-        bind \cS 'history-pager'
-        bind -M insert \cF forward-token
-
-        bind -M normal yy fish_clipboard_copy
-
-        bind -M visual -m default y fish_clipboard_copy
-
-        # Initialize login shell
-        if status is-login
-          cd ~/
-        end
-      '';
-
     interactiveShellInit =
-      # fish
-      ''
-        batman --export-env | source
-        # kmscon supports truecolor but sets COLORTERM=kmscon, which apps don't recognise.
-        if test "$COLORTERM" = kmscon
-          set -gx COLORTERM truecolor
-        end
-        ${pkgs.lib.optionalString (
-          osConfig.theme.native.fish != null
-        ) "fish_config theme choose ${osConfig.theme.native.fish}"}
-
-        starship init fish | source
-        enable_transience
-
-        fzf_configure_bindings --history=ctrl-r,ctrl-r
-      '';
-
-    plugins = [
-      {
-        name = "fzf-fish";
-        src = pkgs.fishPlugins.fzf-fish.src;
-      }
-    ];
+      lib.mkAfter
+        # fish
+        ''
+          batman --export-env | source
+          # kmscon supports truecolor but sets COLORTERM=kmscon, which apps don't recognise.
+          if test "$COLORTERM" = kmscon
+            set -gx COLORTERM truecolor
+          end
+          ${pkgs.lib.optionalString (
+            osConfig.theme.native.fish != null
+          ) "fish_config theme choose ${osConfig.theme.native.fish}"}
+        '';
 
     functions = {
       fish_user_key_bindings = {

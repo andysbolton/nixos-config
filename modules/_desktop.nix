@@ -65,12 +65,6 @@
       export WLR_RENDERER_ALLOW_SOFTWARE=1
     '';
 
-  nix.settings.experimental-features = [
-    "nix-command"
-    "flakes"
-    "pipe-operators"
-  ];
-
   environment.systemPackages = with pkgs; [
     brightnessctl
     lxqt.lxqt-policykit

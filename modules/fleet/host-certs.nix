@@ -14,6 +14,7 @@ let
       extraPrincipals = [ "${fleet.router.name}.${config.remoteAccess.tailnet}" ];
     };
   };
+  tailnet = config.remoteAccess.tailnet;
 in
 {
   flake.modules.nixos = {
@@ -21,7 +22,7 @@ in
       options.hostCertSigner.firewallInterfaces = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
-        description = "Interfaces for which to open firewall ports.";
+        description = "Interfaces to open firewall ports on.";
       };
 
       config = {
@@ -66,7 +67,7 @@ in
               fi
 
               name=$(echo "$device" | jq -r '.name')
-              principals=("$REMOTE_ADDR" "$name" "$name.home.arpa")
+              principals=("$REMOTE_ADDR" "$name" "$name.home.arpa" "$name.${tailnet}")
               mapfile -t extraPrincipals < <(echo "$device" | jq -r '.extraPrincipals | (. // []) | .[]')
               principals+=("''${extraPrincipals[@]}")
 

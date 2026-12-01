@@ -12,6 +12,7 @@
     inputs.self.modules.nixos.fleet-ssh
     inputs.self.modules.nixos.headless
     inputs.self.modules.nixos.host-cert
+    inputs.self.modules.nixos.tailscale-enroll
   ];
 
   virtualisation.vmVariant.boot.resumeDevice = lib.mkForce "";

@@ -19,6 +19,7 @@ in
     inputs.self.modules.nixos.host-cert
     inputs.self.modules.nixos.host-cert-signer
     inputs.self.modules.nixos.pxe
+    inputs.self.modules.nixos.tailscale-key-minter
     inputs.sops-nix.nixosModules.sops
   ];
 
@@ -53,6 +54,7 @@ in
   };
 
   hostCertSigner.firewallInterfaces = [ "enp1s0" ];
+  tailscaleKeyMinter.firewallInterfaces = [ "enp1s0" ];
 
   systemd.network = {
     enable = true;
@@ -160,11 +162,17 @@ in
 
   services.harmonia.cache.enable = true;
 
-  sops = {
-    defaultSopsFile = ../../secrets/router.yaml;
-    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
-    secrets."host_ca" = { };
-  };
+  sops =
+    let
+      tailscaleWriteTags = "tailscale/oauth/onboarder";
+    in
+    {
+      defaultSopsFile = ../../secrets/router.yaml;
+      age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+      secrets."host_ca" = { };
+      secrets."${tailscaleWriteTags}/id" = { };
+      secrets."${tailscaleWriteTags}/secret" = { };
+    };
 
   system.extraDependencies =
     config.fleet.nodes
