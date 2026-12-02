@@ -38,7 +38,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -z "$host_dir" ]; then
-  host_dir="$host"
+  host_dir="$repo_dir/hosts/$host_dir"
 fi
 
 if [ -n "$target" ]; then
@@ -55,7 +55,7 @@ else
   fi
 fi
 
-if [ -z "$host" ] || ! [ -d "$repo_dir/hosts/$host_dir" ]; then
+if [ -z "$host" ] || ! [ -d "$host_dir" ]; then
   echo "Unknown host. Check out the hosts/ folder for options." >&2
   exit 1
 fi
@@ -63,10 +63,10 @@ fi
 function local_install() {
   echo "Generating hardware configuration..."
   nixos-generate-config --no-filesystems --show-hardware-config \
-    >"$repo_dir/hosts/$host_dir/hardware-configuration.nix"
+    >"$host_dir/hardware-configuration.nix"
 
-  chown -R "$SUDO_USER": "$repo_dir/hosts/$host_dir"
-  sudo -u "$SUDO_USER" git -C "$repo_dir" add "$repo_dir/hosts/$host_dir/"
+  chown -R "$SUDO_USER": "$host_dir"
+  sudo -u "$SUDO_USER" git -C "$repo_dir" add "$host_dir/"
 
   echo "Partitioning and mounting disk..."
   nix --experimental-features "nix-command flakes pipe-operators" \
@@ -89,7 +89,7 @@ function remote_install() {
     --extra-files "$stage" \
     --flake "$repo_dir#$host" root@"$target"
 
-  git add "$repo_dir/hosts/$host_dir"
+  git add "$host_dir"
 }
 
 echo "Installing '$host' ($mode${target:+ to $target})"
@@ -102,17 +102,19 @@ if [ "$sops" = true ]; then
   echo "Pre-generating SSH host key..."
 
   ssh_dir=$stage/etc/ssh
-  keys_dir="$repo_dir/hosts/$host_dir/keys"
+  keys_dir="$host_dir/keys"
 
   install -d -m 755 "$ssh_dir"
   ssh-keygen -q -t ed25519 -f "$ssh_dir/ssh_host_ed25519_key" -N "" -C "" </dev/null
   mkdir -p "$keys_dir"
   nix --experimental-features "nix-command flakes" run nixpkgs#ssh-to-age -- <"$ssh_dir/ssh_host_ed25519_key.pub" >"$keys_dir/age.pub"
 
-  echo '{}' >"$repo_dir/secrets/$host.yaml"
+  secrets_file="$host_dir/secrets.yaml"
+
+  echo '{}' >""
   SOPS_AGE_RECIPIENTS="$(<"$keys_dir/age.pub"),$(<"$repo_dir/keys/andy.age")" \
-    sops -e -i --config /dev/null "$repo_dir/secrets/$host.yaml"
-  git add "$repo_dir/secrets/$host.yaml"
+    sops -e -i --config /dev/null "$secrets_file"
+  git add "$secrets_file"
 fi
 
 if [ "$mode" == "remote" ]; then

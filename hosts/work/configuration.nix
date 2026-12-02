@@ -12,16 +12,20 @@ in
   imports = [
     ../../modules/_theme.nix
     ../../modules/_optnix.nix
-    inputs.self.modules.darwin.fleet-ssh
     inputs.self.modules.darwin.fish
+    inputs.self.modules.darwin.fleet-ssh
     inputs.self.modules.darwin.me
     inputs.self.modules.darwin.nixpkgs
+    inputs.self.modules.darwin.opnix
     inputs.self.modules.darwin.remote-access
+    inputs.self.modules.darwin.sops
   ];
 
   nixpkgs.hostPlatform.system = "aarch64-darwin";
 
   networking.hostName = "work";
+
+  me.username = "andybolton";
 
   theme.fontSize = 13;
 

@@ -21,7 +21,8 @@
     ../../modules/_wireless.nix
     ../../modules/_monitoring
     ../../modules/_uplink-shaping.nix
-    inputs.sops-nix.nixosModules.sops
+    inputs.self.modules.nixos.opnix
+    inputs.self.modules.nixos.sops
     # inputs.wayland-pipewire-idle-inhibit.nixosModules.default
   ];
 
@@ -48,11 +49,10 @@
 
   modules.wireless = {
     enable = true;
-    secretsFile = config.sops.secrets."wireless.conf".path;
     networks = [
       {
         ssid = "Hammy 5 GHz";
-        pskRaw = "ext:psk_parents";
+        pskSecret = "parents";
       }
     ];
   };
@@ -65,17 +65,15 @@
   ];
 
   sops = {
-    defaultSopsFile = ../../secrets/main.yaml;
-    defaultSopsFormat = "yaml";
-    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
-    secrets."wireless.conf" = {
+    secrets.wifi = {
       owner = "wpa_supplicant";
       group = "wpa_supplicant";
       mode = "0440";
+      sopsFile = ../../secrets.yaml;
     };
     secrets."proton-vpn.conf" = { };
-    secrets."radarr_api_key" = { };
-    secrets."sonarr_api_key" = { };
+    secrets.radarr_api_key = { };
+    secrets.sonarr_api_key = { };
   };
 
   networking.firewall.allowedUDPPorts = [

@@ -3,8 +3,9 @@
   options.modules.wireless = with lib; {
     enable = mkEnableOption "wireless networking";
     secretsFile = mkOption {
-      type = types.str;
+      type = types.nullOr types.str;
       description = "Secrets file with PSK passphrase.";
+      default = null;
     };
     networks = mkOption {
       type = types.listOf (
@@ -14,9 +15,9 @@
               type = types.str;
               description = "SSID of the network.";
             };
-            pskRaw = mkOption {
+            pskSecret = mkOption {
               type = types.nullOr types.str;
-              description = "Name of the PSK in the form of ext:{var_name}.";
+              description = "PSK secret name.";
               default = null;
             };
           };
@@ -32,9 +33,14 @@
       enable = true;
       userControlled = true;
       fallbackToWPA2 = false;
-      secretsFile = config.modules.wireless.secretsFile;
+      secretsFile =
+        if config.modules.wireless.secretsFile != null then
+          config.modules.wireless.secretsFile
+        else
+          config.sops.secrets.wifi.path or null;
       networks = lib.genAttrs' config.modules.wireless.networks (
-        nw: lib.nameValuePair nw.ssid (lib.optionalAttrs (nw ? pskRaw) { pskRaw = nw.pskRaw; })
+        { ssid, pskSecret }:
+        lib.nameValuePair ssid (lib.optionalAttrs (pskSecret != null) { pskRaw = "ext:${pskSecret}"; })
       );
     };
   };

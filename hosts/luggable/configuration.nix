@@ -14,7 +14,8 @@
     ../../modules/_steam.nix
     ../../modules/_vpn.nix
     ../../modules/_wireless.nix
-    inputs.sops-nix.nixosModules.sops
+    inputs.self.modules.nixos.opnix
+    inputs.self.modules.nixos.sops
   ];
 
   monitors = {
@@ -36,12 +37,11 @@
 
   modules.wireless = {
     enable = true;
-    secretsFile = config.sops.secrets."wireless.conf".path;
     networks = [
       # whisper
       {
         ssid = "Hammy 5 GHz";
-        pskRaw = "ext:psk_parents";
+        pskSecret = "parents";
       }
     ];
   };
@@ -70,14 +70,11 @@
   # };
 
   sops = {
-    defaultSopsFile = ../../secrets/luggable.yaml;
-    defaultSopsFormat = "yaml";
-    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
-    gnupg.sshKeyPaths = [ ];
-    secrets."wireless.conf" = {
+    secrets.wifi = {
       owner = "wpa_supplicant";
       group = "wpa_supplicant";
       mode = "0440";
+      sopsFile = ../../secrets.yaml;
     };
   };
 

@@ -1,21 +1,18 @@
-{ config, inputs, ... }:
+{ inputs, ... }:
 let
-  me = config.me.username;
-
   shared = {
     home-manager = {
       extraSpecialArgs = { inherit inputs; };
       useGlobalPkgs = true;
-      useUserPackages = false;
+      useUserPackages = true;
       sharedModules = [
-        inputs.opnix.homeManagerModules.default
         inputs.stylix.homeModules.stylix
       ];
     };
   };
 in
 {
-  flake.modules.nixos.home-manager-base = {
+  flake.modules.nixos.home-manager-base = { config, ... }: {
     imports = [
       inputs.home-manager.nixosModules.home-manager
       inputs.optnix.nixosModules.optnix
@@ -23,7 +20,7 @@ in
       shared
     ];
 
-    home-manager.users.${me} = ../home-manager/linux.nix;
+    home-manager.users.${config.me.username} = ../home-manager/linux.nix;
   };
 
   flake.modules.darwin.home-manager-base =
@@ -36,6 +33,6 @@ in
         shared
       ];
 
-      home-manager.users.${config.system.primaryUser} = ../home-manager/darwin.nix;
+      home-manager.users.${config.me.username} = ../home-manager/darwin.nix;
     };
 }

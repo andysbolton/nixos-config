@@ -19,8 +19,8 @@ in
     inputs.self.modules.nixos.host-cert
     inputs.self.modules.nixos.host-cert-signer
     inputs.self.modules.nixos.pxe
+    inputs.self.modules.nixos.sops
     inputs.self.modules.nixos.tailscale-key-minter
-    inputs.sops-nix.nixosModules.sops
   ];
 
   environment.systemPackages = with pkgs; [
@@ -167,8 +167,6 @@ in
       tailscaleWriteTags = "tailscale/oauth/write_tags";
     in
     {
-      defaultSopsFile = ../../secrets/router.yaml;
-      age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
       secrets."host_ca" = { };
       secrets."${tailscaleWriteTags}/id" = { };
       secrets."${tailscaleWriteTags}/secret" = { };

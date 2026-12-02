@@ -14,8 +14,9 @@
     ../../modules/_steam.nix
     ../../modules/_vpn.nix
     ../../modules/_wireless.nix
+    inputs.self.modules.nixos.opnix
     inputs.self.modules.nixos.pxe
-    inputs.sops-nix.nixosModules.sops
+    inputs.self.modules.nixos.sops
   ];
 
   monitors = {
@@ -37,40 +38,39 @@
 
   modules.wireless = {
     enable = true;
-    secretsFile = config.sops.secrets."wireless.conf".path;
     networks = [
       # clay
       {
         ssid = "Fios-Xj7tG";
-        pskRaw = "ext:psk_home";
+        pskSecret = "home";
       }
       # miller
       {
         ssid = "Verizon_S9K9SF";
-        pskRaw = "ext:psk_sukh";
+        pskSecret = "sukh";
       }
       {
         ssid = "Verizon_S9K9SF 2GHz";
-        pskRaw = "ext:psk_sukh";
+        pskSecret = "sukh";
       }
       {
         ssid = "Verizon_BL9V92";
-        pskRaw = "ext:psk_sukh_ext";
+        pskSecret = "sukh_ext";
       }
       # whisper
       {
         ssid = "Hammy 5 GHz";
-        pskRaw = "ext:psk_parents";
+        pskSecret = "parents";
       }
       # hobbs
       {
         ssid = "LDWP_5G";
-        pskRaw = "ext:psk_dougie";
+        pskSecret = "dougie";
       }
       # gl (router)
       {
         ssid = "GL-MT3000-4f3-5G";
-        pskRaw = "ext:psk_gl";
+        pskSecret = "gl";
       }
       {
         ssid = "Unitedwifi.com";
@@ -86,7 +86,7 @@
       }
       {
         ssid = "Fruita5663";
-        pskRaw = "ext:psk_wrig";
+        pskSecret = "wrig";
       }
     ];
   };
@@ -115,14 +115,11 @@
   };
 
   sops = {
-    defaultSopsFile = ../../secrets/portable.yaml;
-    defaultSopsFormat = "yaml";
-    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
-    gnupg.sshKeyPaths = [ ];
-    secrets."wireless.conf" = {
+    secrets.wifi = {
       owner = "wpa_supplicant";
       group = "wpa_supplicant";
       mode = "0440";
+      sopsFile = ../../secrets.yaml;
     };
     secrets."proton-vpn.conf" = { };
   };

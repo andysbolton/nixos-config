@@ -1,47 +1,50 @@
-{ config, lib, ... }:
-let
-  username = config.me.username;
-  usernamelong = config.me.usernamelong;
-in
+{ lib, ... }:
 {
-  options.me = {
-    username = lib.mkOption {
-      type = lib.types.str;
-      description = "My username.";
-      readOnly = true;
-    };
-    usernamelong = lib.mkOption {
-      type = lib.types.str;
-      description = "My long username.";
-      readOnly = true;
-    };
-  };
+  flake.modules =
+    let
+      option = lib.mkOption {
+        type = lib.types.str;
+        description = "My username.";
+        default = "andy";
+      };
+    in
+    {
+      nixos.me = { config, ... }: {
+        options.me.username = option;
 
-  config = {
-    me.username = "andy";
-    me.usernamelong = "andybolton";
+        config =
+          let
+            username = config.me.username;
+          in
+          {
+            users.users.${username} = {
+              isNormalUser = true;
+              extraGroups = [ "wheel" ];
+              openssh.authorizedKeys.keyFiles = [
+                ../keys/${username}-ed25519.pub
+              ];
+              initialHashedPassword = "$y$j9T$cPhQ60emoTpQq2I30.bZR1$uVsrdUShDZItkDZHkX48r297JmlCWmIuIAxRkJqvNM1";
+            };
 
-    flake.modules = {
-      nixos.me = {
-        users.users.${username} = {
-          isNormalUser = true;
-          extraGroups = [ "wheel" ];
-          openssh.authorizedKeys.keyFiles = [
-            ../keys/${username}-ed25519.pub
-          ];
-          initialHashedPassword = "$y$j9T$cPhQ60emoTpQq2I30.bZR1$uVsrdUShDZItkDZHkX48r297JmlCWmIuIAxRkJqvNM1";
-        };
-
-        nix.settings.trusted-users = [ "@wheel" ];
+            nix.settings.trusted-users = [ "@wheel" ];
+          };
       };
 
-      darwin.me = {
-        users.users.${usernamelong} = {
-          home = "/Users/${usernamelong}";
-        };
+      darwin.me =
+        { config, ... }:
+        let
+          username = config.me.username;
+        in
+        {
+          options.me.username = option;
 
-        system.primaryUser = usernamelong;
-      };
+          config = {
+            users.users.${username} = {
+              home = "/Users/${username}";
+            };
+
+            system.primaryUser = username;
+          };
+        };
     };
-  };
 }

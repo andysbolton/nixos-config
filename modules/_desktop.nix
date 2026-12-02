@@ -58,7 +58,7 @@
 
   # Real hosts force a GPU renderer (see home-manager/linux.nix); a build-vm guest has no GPU,
   # so wlroots needs the software renderer or river fails to start.
-  virtualisation.vmVariant.home-manager.users.andy.xdg.configFile."uwsm/env-river".text =
+  virtualisation.vmVariant.home-manager.users.${config.me.username}.xdg.configFile."uwsm/env-river".text =
     lib.mkVMOverride ''
       export WLR_NO_HARDWARE_CURSORS=1
       export WLR_RENDERER=pixman
