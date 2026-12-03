@@ -23,6 +23,7 @@ in
     ./options/shared.nix
     inputs.self.modules.homeManager.fleet-ssh
     inputs.self.modules.homeManager.opnix
+    inputs.self.modules.homeManager.remote-access
     inputs.self.modules.homeManager.sops-config
   ];
 
@@ -263,37 +264,6 @@ in
     };
   };
 
-  programs.ssh = {
-    enable = true;
-    enableDefaultConfig = false;
-    extraConfig = ''
-      Include ~/.ssh/config.local
-      ServerAliveInterval 15
-      ServerAliveCountMax 4
-      TCPKeepAlive yes
-    '';
-    settings = {
-      "*" = {
-        user = "andy";
-        identityfile = "~/.ssh/id_ed25519";
-      };
-      main = {
-        hostname = "main.tail4b1b78.ts.net";
-      };
-      portable = {
-        hostname = "portable.tail4b1b78.ts.net";
-      };
-      work = {
-        hostname = "work.tail4b1b78.ts.net";
-        user = "andybolton";
-      };
-      jetkvm = {
-        hostname = "jetkvm.tail4b1b78.ts.net";
-        user = "root";
-      };
-    };
-  };
-
   programs.onepassword-secrets = {
     secrets = {
       codestralKey = {
@@ -325,6 +295,11 @@ in
         mode = "0600";
         path = ".ssh/id_rsa.pub";
         reference = "op://nix/andy-ssh-rsa/public key";
+      };
+      ageKey = {
+        mode = "0600";
+        path = ".config/sops/age/keys.txt";
+        reference = "op://nix/age-secret-key/password";
       };
     };
   };

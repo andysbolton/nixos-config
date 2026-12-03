@@ -22,6 +22,7 @@
     ../../modules/_monitoring
     ../../modules/_uplink-shaping.nix
     inputs.self.modules.nixos.opnix
+    inputs.self.modules.nixos.pxe
     inputs.self.modules.nixos.sops
     # inputs.wayland-pipewire-idle-inhibit.nixosModules.default
   ];
@@ -75,6 +76,11 @@
     secrets.radarr_api_key = { };
     secrets.sonarr_api_key = { };
   };
+
+  # pxe = {
+  #   firewallInterfaces = [ "enp12s0" ];
+  #   wipe = false;
+  # };
 
   networking.firewall.allowedUDPPorts = [
     4242 # lan-mouse

@@ -38,7 +38,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -z "$host_dir" ]; then
-  host_dir="$repo_dir/hosts/$host_dir"
+  host_dir="$repo_dir/hosts/$host"
 fi
 
 if [ -n "$target" ]; then
@@ -110,10 +110,14 @@ if [ "$sops" = true ]; then
   nix --experimental-features "nix-command flakes" run nixpkgs#ssh-to-age -- <"$ssh_dir/ssh_host_ed25519_key.pub" >"$keys_dir/age.pub"
 
   secrets_file="$host_dir/secrets.yaml"
+  new_key=$(<"$keys_dir/age.pub")
 
-  echo '{}' >""
-  SOPS_AGE_RECIPIENTS="$(<"$keys_dir/age.pub"),$(<"$repo_dir/keys/andy.age")" \
+  echo '{}' >"$secrets_file"
+  SOPS_AGE_RECIPIENTS="$new_key,$(<"$repo_dir/keys/andy.age")" \
     sops -e -i --config /dev/null "$secrets_file"
+
+  sudo -u "${SUDO_USER:-$USER}" sops -r -i --add-age "$new_key" "$repo_dir/secrets.yaml"
+
   git add "$secrets_file"
 fi
 

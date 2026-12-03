@@ -151,7 +151,7 @@
 
   pxe = {
     firewallInterfaces = [ "wlp0s20f3" ];
-    wipe = true;
+    wipe = false;
   };
 
   networking = {

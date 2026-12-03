@@ -1,4 +1,7 @@
-{ lib, ... }:
+{ config, lib, ... }:
+let
+  tailnet = config.remoteAccess.tailnet;
+in
 {
   options.remoteAccess.tailnet = lib.mkOption {
     type = lib.types.str;
@@ -49,6 +52,49 @@
           StandardErrorPath = "/tmp/tailscaled.err.log";
         };
       };
+
+      homeManager.remote-access =
+        let
+          withTailnetHostname = (
+            name: host:
+            {
+              hostname = "${name}.${tailnet}";
+            }
+            // host
+          );
+          hosts =
+            {
+              main = { };
+              portable = { };
+              luggable = { };
+              work = {
+                user = "andybolton";
+              };
+              jetkvm = {
+                user = "root";
+              };
+            }
+            |> lib.mapAttrs withTailnetHostname;
+        in
+        {
+          programs.ssh = {
+            enable = true;
+            enableDefaultConfig = false;
+            includes = [ "~/.ssh/config.local" ];
+            extraConfig = ''
+              ServerAliveInterval 15
+              ServerAliveCountMax 4
+              TCPKeepAlive yes
+            '';
+            settings = {
+              "*" = {
+                user = "andy";
+                identityfile = "~/.ssh/id_ed25519";
+              };
+            }
+            // hosts;
+          };
+        };
     };
   };
 }

@@ -11,7 +11,7 @@
 
   flake.deploy.nodes.luggable = {
     hostname = "luggable";
-    sshUser = config.me.username;
+    sshUser = inputs.self.nixosConfigurations.luggable.config.me.username;
     interactiveSudo = true;
     profiles.system = {
       user = "root";

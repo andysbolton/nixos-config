@@ -70,12 +70,12 @@
   # };
 
   sops = {
-    secrets.wifi = {
-      owner = "wpa_supplicant";
-      group = "wpa_supplicant";
-      mode = "0440";
-      sopsFile = ../../secrets.yaml;
-    };
+    # secrets.wifi = {
+    #   owner = "wpa_supplicant";
+    #   group = "wpa_supplicant";
+    #   mode = "0440";
+    #   sopsFile = ../../secrets.yaml;
+    # };
   };
 
   services.keyd = {
