@@ -21,6 +21,7 @@
     ../../modules/_wireless.nix
     ../../modules/_monitoring
     ../../modules/_uplink-shaping.nix
+    ../../modules/_claude-mem-sync
     inputs.self.modules.nixos.opnix
     inputs.self.modules.nixos.pxe
     inputs.self.modules.nixos.sops
@@ -114,6 +115,11 @@
   modules.recyclarr.enable = true;
 
   modules.monitoring.enable = true;
+
+  modules.claude-mem-sync = {
+    enable = true;
+    userId = "andy";
+  };
 
   modules.uplinkShaping = {
     enable = true;

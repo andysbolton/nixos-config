@@ -18,7 +18,7 @@
 
   flake.deploy.nodes.work = {
     hostname = "work";
-    sshUser = "andybolton";
+    sshUser = inputs.self.darwinConfigurations.work.config.me.username;
     interactiveSudo = true;
     remoteBuild = true;
     # deploy-rs de-activates confirmed darwin deploys and can't re-activate them.

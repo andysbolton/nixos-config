@@ -46,6 +46,9 @@
     pkgs.uv
   ];
 
+  # claude-mem installs its launcher here and checks Claude Code's PATH for it.
+  home.sessionPath = [ "${config.home.homeDirectory}/.local/bin" ];
+
   home.activation.claudeLspRecommendations =
     let
       neverPlugins = map (name: "${name}-lsp@claude-plugins-official") (

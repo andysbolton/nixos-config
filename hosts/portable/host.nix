@@ -11,7 +11,7 @@
 
   flake.deploy.nodes.portable = {
     hostname = "portable";
-    sshUser = config.me.username;
+    sshUser = inputs.self.nixosConfigurations.portable.config.me.username;
     interactiveSudo = true;
     profiles.system = {
       user = "root";
