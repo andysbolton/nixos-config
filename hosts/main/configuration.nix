@@ -22,6 +22,7 @@
     ../../modules/_monitoring
     ../../modules/_uplink-shaping.nix
     inputs.sops-nix.nixosModules.sops
+    inputs.self.modules.nixos.dyndns
     # inputs.wayland-pipewire-idle-inhibit.nixosModules.default
   ];
 
@@ -41,10 +42,13 @@
   boot.kernel.sysctl = {
     "net.core.default_qdisc" = "fq";
     "net.ipv4.tcp_congestion_control" = "bbr";
+    "net.ipv4.conf.all.arp_ignore" = 1;
+    "net.ipv4.conf.all.arp_announce" = 2;
   };
 
   networking.hostName = "main";
   networking.interfaces.enp12s0.wakeOnLan.enable = true;
+  networking.dhcpcd.extraConfig = "clientid";
 
   modules.wireless = {
     enable = true;
@@ -76,6 +80,7 @@
     secrets."proton-vpn.conf" = { };
     secrets."radarr_api_key" = { };
     secrets."sonarr_api_key" = { };
+    secrets."cloudfare_api_key" = { };
   };
 
   networking.firewall.allowedUDPPorts = [
@@ -83,6 +88,7 @@
     32400 # Plex Media Server
   ];
   networking.firewall.allowedTCPPorts = [
+    4433
     32400 # Plex Media Server
   ];
 
@@ -125,6 +131,14 @@
     netns = "vpn";
     fwmark = 1; # Bulk tin in uplink shaping
     wgConfPath = config.sops.secrets."proton-vpn.conf".path;
+  };
+
+  services.filebrowser = {
+    enable = true;
+    settings = {
+      port = 8782;
+    };
+    root = "/mnt/Media/Music/sufifi";
   };
 
   # Disabled for now due to the cursed Oct. 7th and Oct. 18th cycle that created an orphaned graphical-session.target.
