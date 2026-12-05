@@ -207,7 +207,7 @@ return {
             accept_n_lines = "<A-z>",
             prev = "<A-[>",
             next = "<A-]>",
-            dismiss = "<A-e>",
+            dismiss = "<A-q>",
           },
         },
       }

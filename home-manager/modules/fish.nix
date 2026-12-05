@@ -6,7 +6,7 @@
 let
   flakeName = osConfig.networking.hostName;
   rebuildCmd =
-    if pkgs.stdenv.isDarwin then
+    if pkgs.stdenv.hostPlatform.isDarwin then
       "sudo darwin-rebuild switch --flake .#${flakeName}"
     else
       "sudo nixos-rebuild switch --flake .#${flakeName}";
@@ -359,7 +359,7 @@ in
       };
     }
     // (
-      if pkgs.stdenv.isDarwin then
+      if pkgs.stdenv.hostPlatform.isDarwin then
         {
           kickstart = {
             argumentNames = [ "service" ];
