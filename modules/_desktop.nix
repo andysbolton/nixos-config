@@ -9,6 +9,7 @@
   imports = [
     ./_monitors.nix
     inputs.self.modules.nixos.base
+    inputs.self.modules.nixos.fleet-ssh
   ];
 
   boot.plymouth.enable = true;
@@ -26,7 +27,6 @@
   services.pipewire = {
     enable = true;
     pulse.enable = true;
-    jack.enable = true;
   };
 
   security.rtkit.enable = true;
@@ -57,18 +57,12 @@
 
   # Real hosts force a GPU renderer (see home-manager/linux.nix); a build-vm guest has no GPU,
   # so wlroots needs the software renderer or river fails to start.
-  virtualisation.vmVariant.home-manager.users.andy.xdg.configFile."uwsm/env-river".text =
+  virtualisation.vmVariant.home-manager.users.${config.me.username}.xdg.configFile."uwsm/env-river".text =
     lib.mkVMOverride ''
       export WLR_NO_HARDWARE_CURSORS=1
       export WLR_RENDERER=pixman
       export WLR_RENDERER_ALLOW_SOFTWARE=1
     '';
-
-  nix.settings.experimental-features = [
-    "nix-command"
-    "flakes"
-    "pipe-operators"
-  ];
 
   environment.systemPackages = with pkgs; [
     brightnessctl
@@ -116,7 +110,7 @@
   # Truecolor TTYs with TTF fonts on VT2 and up; greetd keeps VT1.
   services.kmscon = {
     enable = true;
-    term = "xterm-256color";
+    config.term = "xterm-256color";
   };
 
   services.greetd = {
@@ -127,9 +121,7 @@
         user = "andy";
       };
       default_session = {
-        command = ''
-          ${pkgs.tuigreet}/bin/tuigreet --time --cmd "uwsm start river.desktop"
-        '';
+        command = "${pkgs.tuigreet}/bin/tuigreet --time --cmd 'uwsm start river.desktop'";
         user = "greeter";
       };
     };
@@ -158,16 +150,6 @@
 
   services.resolved.enable = true;
 
-  services.avahi = {
-    enable = true;
-    nssmdns4 = true;
-    publish = {
-      enable = true;
-      addresses = true;
-      hinfo = true;
-      workstation = true;
-    };
-  };
   services.dbus.enable = true;
   services.blueman.enable = true;
   services.udisks2.enable = true;

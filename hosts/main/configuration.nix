@@ -21,22 +21,25 @@
     ../../modules/_wireless.nix
     ../../modules/_monitoring
     ../../modules/_uplink-shaping.nix
-    inputs.sops-nix.nixosModules.sops
+    ../../modules/_claude-mem-sync
     inputs.self.modules.nixos.dyndns
+    inputs.self.modules.nixos.opnix
+    inputs.self.modules.nixos.pxe
+    inputs.self.modules.nixos.sops
     # inputs.wayland-pipewire-idle-inhibit.nixosModules.default
   ];
 
-  boot.kernelPackages = pkgs.linuxPackages_zen;
-  boot.extraModulePackages = [
-    # This kernel's <linux/string.h> dropped strncpy() entirely (replaced by
-    # strscpy()); upstream still calls strncpy(), so swap it for the
-    # drop-in-safe replacement.
-    (pkgs.linuxPackages_zen.nct6687d.overrideAttrs (old: {
-      postPatch = (old.postPatch or "") + ''
-        sed -i 's/strncpy(valcp, val, 16);/strscpy(valcp, val, 16);/' nct6687.c
-      '';
-    }))
-  ];
+  boot.kernelPackages = pkgs.linuxPackages_6_18;
+  # boot.extraModulePackages = [
+  #   # This kernel's <linux/string.h> dropped strncpy() entirely (replaced by
+  #   # strscpy()); upstream still calls strncpy(), so swap it for the
+  #   # drop-in-safe replacement.
+  #   (config.boot.kernelPackages.nct6687d.overrideAttrs (old: {
+  #     postPatch = (old.postPatch or "") + ''
+  #       sed -i 's/strncpy(valcp, val, 16);/strscpy(valcp, val, 16);/' nct6687.c
+  #     '';
+  #   }))
+  # ];
   boot.kernelModules = [ "nct6687" ];
   boot.kernelParams = [ "acpi_enforce_resources=lax" ];
   boot.kernel.sysctl = {
@@ -52,11 +55,10 @@
 
   modules.wireless = {
     enable = true;
-    secretsFile = config.sops.secrets."wireless.conf".path;
     networks = [
       {
         ssid = "Hammy 5 GHz";
-        pskRaw = "ext:psk_parents";
+        pskSecret = "parents";
       }
     ];
   };
@@ -69,19 +71,22 @@
   ];
 
   sops = {
-    defaultSopsFile = ../../secrets/main.yaml;
-    defaultSopsFormat = "yaml";
-    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
-    secrets."wireless.conf" = {
+    secrets.wifi = {
       owner = "wpa_supplicant";
       group = "wpa_supplicant";
       mode = "0440";
+      sopsFile = ../../secrets.yaml;
     };
     secrets."proton-vpn.conf" = { };
-    secrets."radarr_api_key" = { };
-    secrets."sonarr_api_key" = { };
-    secrets."cloudfare_api_key" = { };
+    secrets.cloudfare_api_key = { };
+    secrets.radarr_api_key = { };
+    secrets.sonarr_api_key = { };
   };
+
+  # pxe = {
+  #   firewallInterfaces = [ "enp12s0" ];
+  #   wipe = false;
+  # };
 
   networking.firewall.allowedUDPPorts = [
     4242 # lan-mouse
@@ -92,8 +97,7 @@
     32400 # Plex Media Server
   ];
 
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 32400 ]; # Plex Media Server
-
+  networking.firewall.interfaces.enp12s0.allowedTCPPorts = [ 4433 ];
   environment.systemPackages = with pkgs; [
     # TODO: move or remove this.
     (retroarch.withCores (
@@ -118,6 +122,11 @@
 
   modules.monitoring.enable = true;
 
+  modules.claude-mem-sync = {
+    enable = true;
+    userId = "andy";
+  };
+
   modules.uplinkShaping = {
     enable = true;
     interface = "enp12s0";
@@ -137,8 +146,8 @@
     enable = true;
     settings = {
       port = 8782;
+      root = "/mnt/Media/Music/sufifi";
     };
-    root = "/mnt/Media/Music/sufifi";
   };
 
   # Disabled for now due to the cursed Oct. 7th and Oct. 18th cycle that created an orphaned graphical-session.target.
@@ -161,6 +170,14 @@
   #     }
   #   ];
   # };
+
+  services.meshcentral = {
+    enable = true;
+    settings.settings = {
+      cert = "mps.andybolton.sh";
+      mpsAliasHost = "mps.andybolton.sh";
+    };
+  };
 
   services.printing.enable = true;
   # Arkscan/Zebra usually works with standard CUPS drivers,

@@ -14,34 +14,37 @@ let
     work = "87:94:13:86:65:a8:14:bb:25:a9:e7:25:90:ee:e9:71:d6:a2:56:bc:e1:3a:1b:49:1e:dd:ae:03:ac:7a:4d:32";
     main = "1e:98:e7:f3:05:ab:f5:a9:87:47:af:32:c3:41:f8:df:fc:71:b9:f9:87:d9:32:b1:fe:ae:21:a1:62:3c:3e:b1";
     portable = "6e:a8:6d:1b:c4:a9:47:7c:7c:8a:ed:66:4c:ee:f4:6d:95:67:6a:18:f8:67:27:24:dc:6d:37:ef:b4:cd:eb:50";
+    luggable = "c3:12:33:29:eb:dc:27:c3:90:5f:8b:af:45:bd:d1:1a:0a:be:5e:52:45:86:7f:b7:f4:c8:d6:04:d9:ef:31:48";
   };
 
   me = osConfig.networking.hostName;
   others = lib.filterAttrs (n: _: n != me) fingerprints;
 
-  darwinEnterHook = lib.getExe (
-    pkgs.writeShellApplication {
-      name = "lan-mouse-darwin-enter-hook";
-      runtimeInputs = [ pkgs.pngpaste ];
-      bashOptions = [ ];
-      text = ''
-        # Forward the clipboard to portable: an image if one is present, else text.
-        (
-          remote="env (systemctl --user show-environment | grep ^WAYLAND_DISPLAY=)"
-          if pngpaste - >/dev/null 2>&1; then
-            pngpaste - | ssh -o BatchMode=yes -o ConnectTimeout=3 portable "$remote wl-copy --type image/png >/dev/null 2>&1"
-          else
-            # pbpaste defaults to MacRoman without a UTF-8 locale (none under
-            # launchd), mangling multibyte chars; force UTF-8.
-            env LC_CTYPE=UTF-8 pbpaste | ssh -o BatchMode=yes -o ConnectTimeout=3 portable "$remote wl-copy >/dev/null 2>&1"
-          fi
-        ) &
+  darwinEnterHook =
+    host:
+    lib.getExe (
+      pkgs.writeShellApplication {
+        name = "lan-mouse-darwin-enter-hook";
+        runtimeInputs = [ pkgs.pngpaste ];
+        bashOptions = [ ];
+        text = ''
+          # Forward the clipboard to linux: an image if one is present, else text.
+          (
+            remote="env (systemctl --user show-environment | grep ^WAYLAND_DISPLAY=)"
+            if pngpaste - >/dev/null 2>&1; then
+              pngpaste - | ssh -o BatchMode=yes -o ConnectTimeout=3 ${host} "$remote wl-copy --type image/png >/dev/null 2>&1"
+            else
+              # pbpaste defaults to MacRoman without a UTF-8 locale (none under
+              # launchd), mangling multibyte chars; force UTF-8.
+              env LC_CTYPE=UTF-8 pbpaste | ssh -o BatchMode=yes -o ConnectTimeout=3 ${host} "$remote wl-copy >/dev/null 2>&1"
+            fi
+          ) &
 
-        # hammerspoon://linux stops the remap taps and boots out skhd together.
-        open "hammerspoon://linux"
-      '';
-    }
-  );
+          # hammerspoon://linux stops the remap taps and boots out skhd together.
+          open "hammerspoon://linux"
+        '';
+      }
+    );
 
   # hammerspoon://work restores the remap taps and skhd together.
   darwinLeaveHook = lib.getExe (
@@ -136,23 +139,23 @@ let
       '';
 
   topology = {
-    main = [
-      {
-        position = "left";
-        hostname = "work.tail4b1b78.ts.net";
-        activate_on_startup = true;
-        ips = [ "100.93.122.89" ];
-      }
-    ];
     work = [
       {
         position = "left";
-        hostname = "portable.tail4b1b78.ts.net";
+        hostname = "luggable.tail4b1b78.ts.net";
         activate_on_startup = true;
-        ips = [ "100.127.37.90" ];
-        enter_hook = darwinEnterHook;
+        ips = [ "100.85.81.78" ];
+        enter_hook = darwinEnterHook "luggable";
         leave_hook = darwinLeaveHook;
       }
+      # {
+      #   position = "left";
+      #   hostname = "portable.tail4b1b78.ts.net";
+      #   activate_on_startup = true;
+      #   ips = [ "100.127.37.90" ];
+      #   enter_hook = darwinEnterHook;
+      #   leave_hook = darwinLeaveHook;
+      # }
       # {
       #   position = "right";
       #   hostname = "main.tail4b1b78.ts.net";
@@ -161,6 +164,16 @@ let
       #   enter_hook = darwinEnterHook;
       #   leave_hook = darwinLeaveHook;
       # }
+    ];
+    luggable = [
+      {
+        position = "right";
+        hostname = "work.tail4b1b78.ts.net";
+        activate_on_startup = true;
+        ips = [ "100.93.122.89" ];
+        enter_hook = linuxEnterHook;
+        leave_hook = linuxLeaveHook;
+      }
     ];
     portable = [
       {

@@ -16,13 +16,15 @@ let
 in
 {
   imports = [
-    ./options/shared.nix
     ./modules/claude/claude.nix
     ./modules/fish.nix
     ./modules/lan-mouse.nix
     ./modules/syncthing.nix
-    inputs.self.modules.homeManager.sops-config
+    ./options/shared.nix
     inputs.self.modules.homeManager.fleet-ssh
+    inputs.self.modules.homeManager.opnix
+    inputs.self.modules.homeManager.remote-access
+    inputs.self.modules.homeManager.sops-config
   ];
 
   home.stateVersion = "25.05";
@@ -116,6 +118,7 @@ in
     lynx # terminal web browser
     mdcat
     nh # helper CLI for Nix/Home Manager workflows
+    nix-diff
     nix-tree
     nixfmt
     nodejs_24 # Node.js runtime — npx for MCP servers & general tooling
@@ -143,199 +146,167 @@ in
     whois
   ];
 
-  programs = {
-    direnv = {
-      enable = true;
-      nix-direnv.enable = true;
-    };
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+  };
+  programs.neovim = {
+    enable = true;
+    sideloadInitLua = true;
+    withRuby = false;
+    withPython3 = false;
+    # All language servers, formatters, linters and debug adapters are
+    # managed here via nix (previously a mix of nix and mason.nvim).
+    extraPackages = with pkgs; [
+      # Runtimes / build tooling needed by various servers & plugins
+      cargo
+      luajitPackages.luarocks
+      nodejs_24
+      tree-sitter
 
-    neovim = {
-      enable = true;
-      sideloadInitLua = true;
-      withRuby = false;
-      withPython3 = false;
-      # All language servers, formatters, linters and debug adapters are
-      # managed here via nix (previously a mix of nix and mason.nvim).
-      extraPackages = with pkgs; [
-        # Runtimes / build tooling needed by various servers & plugins
-        cargo
-        luajitPackages.luarocks
-        nodejs_24
-        tree-sitter
+      # Language servers
+      basedpyright
+      bash-language-server # bashls
+      clang-tools # clangd (also provides clang-format)
+      clojure-lsp
+      dockerfile-language-server # dockerls (docker-langserver)
+      fennel-ls # fennel_ls
+      fish-lsp
+      fsautocomplete
+      gopls
+      jq-lsp # jqls
+      lua-language-server # lua_ls
+      marksman
+      nixd
+      omnisharp-roslyn # omnisharp
+      svelte-language-server
+      terraform-ls # terraformls
+      typescript # tsserver, required by ts_ls
+      typescript-language-server # ts_ls
+      vscode-langservers-extracted # cssls, html, jsonls
+      yaml-language-server # yamlls
+      zls
 
-        # Language servers
-        basedpyright
-        bash-language-server # bashls
-        clang-tools # clangd (also provides clang-format)
-        clojure-lsp
-        dockerfile-language-server # dockerls (docker-langserver)
-        fennel-ls # fennel_ls
-        fish-lsp
-        fsautocomplete
-        gopls
-        jq-lsp # jqls
-        lua-language-server # lua_ls
-        marksman
-        nixd
-        omnisharp-roslyn # omnisharp
-        svelte-language-server
-        terraform-ls # terraformls
-        typescript # tsserver, required by ts_ls
-        typescript-language-server # ts_ls
-        vscode-langservers-extracted # cssls, html, jsonls
-        yaml-language-server # yamlls
-        zls
+      # Formatters
+      black
+      csharpier
+      fantomas
+      fixjson
+      fnlfmt
+      gofumpt
+      nixfmt
+      prettierd
+      shfmt
+      stylua
+      zprint
 
-        # Formatters
-        black
-        csharpier
-        fantomas
-        fixjson
-        fnlfmt
-        gofumpt
-        nixfmt
-        prettierd
-        shfmt
-        stylua
-        zprint
+      # Linters
+      cpplint
+      markdownlint-cli # markdownlint
+      shellcheck
 
-        # Linters
-        cpplint
-        markdownlint-cli # markdownlint
-        shellcheck
+      # Debug adapters
+      delve # dlv, used by nvim-dap-go
+    ];
+  };
 
-        # Debug adapters
-        delve # dlv, used by nvim-dap-go
-      ];
-    };
-    btop.enable = true;
-    fish.enable = true;
-    tmux = {
-      enable = true;
-      keyMode = "vi";
-      terminal = "tmux-256color";
-      plugins = [ pkgs.tmuxPlugins.yank ];
-      extraConfig = ''
-        set -as terminal-features ",*:RGB"
-        set -g copy-mode-match-style 'bg=yellow,fg=black'
-        set -g copy-mode-current-match-style 'bg=red,fg=white'
+  programs.btop.enable = true;
 
-        set -g set-clipboard on
-        bind -T copy-mode-vi v send -X begin-selection
-        bind -T copy-mode-vi C-v send -X rectangle-toggle
+  programs.tmux = {
+    enable = true;
+    keyMode = "vi";
+    terminal = "tmux-256color";
+    plugins = [ pkgs.tmuxPlugins.yank ];
+    extraConfig = ''
+      set -as terminal-features ",*:RGB"
+      set -g copy-mode-match-style 'bg=yellow,fg=black'
+      set -g copy-mode-current-match-style 'bg=red,fg=white'
 
-        bind h select-pane -L
-        bind j select-pane -D
-        bind k select-pane -U
-        bind l select-pane -R
-      '';
-    };
-    git = {
-      enable = true;
-      settings = {
-        user = {
-          name = "Andy Bolton";
-        };
-        core = {
-          editor = "nvim";
-          longpaths = true;
-          pager = "delta";
-        };
-        interactive = {
-          diffFilter = "delta --color-only";
-        };
-        delta = {
-          navigate = true;
-          light = false;
-          line-numbers = true;
-        };
-        push = {
-          autoSetupRemote = true;
-        };
-        mergetool = {
-          keepBackup = false;
-        };
-        pull = {
-          rebase = false;
-        };
+      set -g set-clipboard on
+      bind -T copy-mode-vi v send -X begin-selection
+      bind -T copy-mode-vi C-v send -X rectangle-toggle
+
+      bind h select-pane -L
+      bind j select-pane -D
+      bind k select-pane -U
+      bind l select-pane -R
+    '';
+  };
+
+  programs.git = {
+    enable = true;
+    settings = {
+      user = {
+        name = "Andy Bolton";
+      };
+      core = {
+        editor = "nvim";
+        longpaths = true;
+        pager = "delta";
+      };
+      interactive = {
+        diffFilter = "delta --color-only";
+      };
+      delta = {
+        navigate = true;
+        light = false;
+        line-numbers = true;
+      };
+      push = {
+        autoSetupRemote = true;
+      };
+      mergetool = {
+        keepBackup = false;
+      };
+      pull = {
+        rebase = false;
       };
     };
-    ssh = {
-      enable = true;
-      enableDefaultConfig = false;
-      extraConfig = ''
-        Include ~/.ssh/config.local
-        ServerAliveInterval 15
-        ServerAliveCountMax 4
-        TCPKeepAlive yes
-      '';
-      settings = {
-        "*" = {
-          user = "andy";
-          identityfile = "~/.ssh/id_ed25519";
-        };
-        main = {
-          hostname = "main.tail4b1b78.ts.net";
-        };
-        portable = {
-          hostname = "portable.tail4b1b78.ts.net";
-        };
-        work = {
-          hostname = "work.tail4b1b78.ts.net";
-          user = "andybolton";
-        };
-        jetkvm = {
-          hostname = "jetkvm.tail4b1b78.ts.net";
-          user = "root";
-        };
+  };
+
+  programs.onepassword-secrets = {
+    secrets = {
+      codestralKey = {
+        mode = "0600";
+        path = ".config/minuet/codestral-key";
+        reference = "op://nix/codestral/credential";
+      };
+      sshConfig = {
+        mode = "0600";
+        path = ".ssh/config.local";
+        reference = "op://nix/SSH Config/notesPlain";
+      };
+      sshEd25519 = {
+        mode = "0600";
+        path = ".ssh/id_ed25519";
+        reference = "op://nix/andy-ssh-ed25519/private key?ssh-format=openssh";
+      };
+      sshEd25519Pub = {
+        mode = "0600";
+        path = ".ssh/id_ed25519.pub";
+        reference = "op://nix/andy-ssh-ed25519/public key";
+      };
+      sshRsa = {
+        mode = "0600";
+        path = ".ssh/id_rsa";
+        reference = "op://nix/andy-ssh-rsa/private key";
+      };
+      sshRsaPub = {
+        mode = "0600";
+        path = ".ssh/id_rsa.pub";
+        reference = "op://nix/andy-ssh-rsa/public key";
+      };
+      ageKey = {
+        mode = "0600";
+        path = ".config/sops/age/keys.txt";
+        reference = "op://nix/age-secret-key/password";
       };
     };
-    onepassword-secrets = {
-      enable = true;
-      tokenFile = "${config.home.homeDirectory}/.config/opnix/token";
-      service.enable = true;
-      secrets = {
-        ageKey = {
-          reference = "op://nix/age-secret-key/password";
-          path = ".config/sops/age/keys.txt";
-          mode = "0600";
-        };
-        sshRsa = {
-          reference = "op://nix/andy-ssh-rsa/private key";
-          path = ".ssh/id_rsa";
-          mode = "0600";
-        };
-        sshRsaPub = {
-          reference = "op://nix/andy-ssh-rsa/public key";
-          path = ".ssh/id_rsa.pub";
-          mode = "0600";
-        };
-        sshEd25519 = {
-          reference = "op://nix/andy-ssh-ed25519/private key?ssh-format=openssh";
-          path = ".ssh/id_ed25519";
-          mode = "0600";
-        };
-        sshEd25519Pub = {
-          reference = "op://nix/andy-ssh-ed25519/public key";
-          path = ".ssh/id_ed25519.pub";
-          mode = "0600";
-        };
-        sshConfig = {
-          reference = "op://nix/SSH Config/notesPlain";
-          path = ".ssh/config.local";
-          mode = "0600";
-        };
-        codestralKey = {
-          reference = "op://nix/codestral/credential";
-          path = ".config/minuet/codestral-key";
-          mode = "0600";
-        };
-      };
-    };
-    zoxide = {
-      enable = true;
-      enableFishIntegration = true;
-    };
+  };
+
+  programs.zoxide = {
+    enable = true;
+    enableFishIntegration = true;
   };
 
   programs.neovim.initLua = lib.mkBefore ''

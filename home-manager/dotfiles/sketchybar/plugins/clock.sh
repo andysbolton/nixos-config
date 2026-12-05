@@ -1,10 +1,10 @@
 #!/bin/bash
 
 STATE_FILE="/tmp/sketchybar_clock_tz"
-tz=$(cat "$STATE_FILE" 2>/dev/null || echo "US/Eastern")
+tz=$(cat "$STATE_FILE" 2>/dev/null || echo "US/Mountain")
 
 if [ "$SENDER" = "mouse.clicked" ]; then
-    [ "$tz" = "US/Eastern" ] && tz="Europe/London" || tz="US/Eastern"
+    [ "$tz" = "US/Mountain" ] && tz="Europe/London" || tz="US/Mountain"
     echo "$tz" >"$STATE_FILE"
 fi
 

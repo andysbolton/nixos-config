@@ -2,7 +2,7 @@ local getflake = string.format([[(builtins.getFlake "%s")]], vim.fn.expand "~/ni
 
 local options
 if vim.uv.os_uname().sysname == "Darwin" then
-  local cfg = getflake .. [[.darwinConfigurations."work-darwin"]]
+  local cfg = getflake .. [[.darwinConfigurations."work"]]
   options = {
     ["nix-darwin"] = { expr = cfg .. ".options" },
     ["home-manager"] = { expr = cfg .. ".options.home-manager.users.type.getSubOptions [ ]" },
@@ -23,18 +23,17 @@ return {
     settings = {
       nixd = {
         nixpkgs = {
-          expr = "import " .. getflake .. ".inputs.nixpkgs { }",
+          expr = "import <nixpkgs> { }",
         },
         options = options,
       },
     },
   },
   formatter = {
-    name = "nixfmt",
-    autoinstall = false,
-    actions = {
-      function() return require("formatter.filetypes.nix").nixfmt() end,
-    },
+    actions = function()
+      if vim.fs.root(0, "flake.nix") then return { exe = "nix", args = { "fmt" }, stdin = true } end
+      return { exe = "nixfmt", args = { "-" }, stdin = true }
+    end,
   },
   treesitter = "nix",
 }

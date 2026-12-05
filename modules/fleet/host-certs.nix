@@ -5,29 +5,30 @@
 }:
 let
   fleet = config.fleet;
-  hostCertSigner = {
+  signer = {
     port = 9944;
     ip = fleet.devices.router.ip;
   };
   devices = fleet.nodes // {
-    router = fleet.router // {
-      extraPrincipals = [ "${fleet.router.name}.${config.remoteAccess.tailnet}" ];
-    };
+    inherit (fleet) router;
   };
+  tailnet = config.remoteAccess.tailnet;
 in
 {
   flake.modules.nixos = {
     host-cert-signer = { pkgs, config, ... }: {
-      options.hostCertSigner.firewallInterfaces = lib.mkOption {
+      options.fleet.hostCertSigner.firewallInterfaces = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
-        description = "Interfaces for which to open firewall ports.";
+        description = "Interfaces to open firewall ports on.";
       };
 
       config = {
-        networking.firewall.interfaces = lib.genAttrs config.hostCertSigner.firewallInterfaces (interface: {
-          allowedTCPPorts = [ hostCertSigner.port ];
-        });
+        networking.firewall.interfaces =
+          lib.genAttrs config.fleet.hostCertSigner.firewallInterfaces
+            (interface: {
+              allowedTCPPorts = [ signer.port ];
+            });
 
         systemd = {
           sockets.host-cert-signer = {
@@ -35,7 +36,7 @@ in
             requiredBy = [ "sockets.target" ];
             socketConfig = {
               FreeBind = true;
-              ListenStream = "${hostCertSigner.ip}:${toString hostCertSigner.port}";
+              ListenStream = "${signer.ip}:${toString signer.port}";
               Accept = "Yes";
             };
           };
@@ -66,9 +67,7 @@ in
               fi
 
               name=$(echo "$device" | jq -r '.name')
-              principals=($REMOTE_ADDR)
-              mapfile -t extraPrincipals < <(echo "$device" | jq -r '.extraPrincipals | (. // []) | .[]')
-              principals+=("''${extraPrincipals[@]}")
+              principals=("$REMOTE_ADDR" "$name" "$name.home.arpa" "$name.${tailnet}")
 
               tmp_public_key="$(mktemp -d)/$name"
               tmp_cert="$tmp_public_key-cert.pub"
@@ -89,7 +88,7 @@ in
       };
     };
 
-    host-cert-client = { pkgs, ... }: {
+    host-cert = { pkgs, ... }: {
       services.openssh.settings.HostCertificate = "/etc/ssh/ssh_host_ed25519_key-cert.pub";
 
       systemd.services.host-cert-request = {
@@ -115,7 +114,7 @@ in
             exit 1
           fi
 
-          nc -N "${hostCertSigner.ip}" "${toString hostCertSigner.port}" < "$key.pub" | tee "$key-cert-temp.pub"
+          nc -N "${signer.ip}" "${toString signer.port}" < "$key.pub" | tee "$key-cert-temp.pub"
 
           trap 'rm -rf "$key-cert-temp.pub"' EXIT
 

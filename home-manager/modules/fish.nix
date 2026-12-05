@@ -1,16 +1,12 @@
 {
-  pkgs,
   osConfig,
+  pkgs,
   ...
 }:
 let
-  flakeName =
-    if pkgs.stdenv.isDarwin then
-      "${osConfig.networking.hostName}-darwin"
-    else
-      osConfig.networking.hostName;
+  flakeName = osConfig.networking.hostName;
   rebuildCmd =
-    if pkgs.stdenv.isDarwin then
+    if pkgs.stdenv.hostPlatform.isDarwin then
       "sudo darwin-rebuild switch --flake .#${flakeName}"
     else
       "sudo nixos-rebuild switch --flake .#${flakeName}";
@@ -28,34 +24,6 @@ in
   programs.fish = {
     enable = true;
 
-    generateCompletions = true;
-
-    shellInit =
-      # fish
-      ''
-        fish_vi_key_bindings
-        set fish_cursor_default block blink
-        set fish_cursor_insert line blink
-        set fish_greeting ""
-
-        # Path additions
-        fish_add_path ~/smartwyre/infra-orchestrator/scripts/util
-        fish_add_path ~/bin
-
-        # Key bindings
-        bind \cS 'history-pager'
-        bind -M insert \cF forward-token
-
-        bind -M normal yy fish_clipboard_copy
-
-        bind -M visual -m default y fish_clipboard_copy
-
-        # Initialize login shell
-        if status is-login
-          cd ~/
-        end
-      '';
-
     interactiveShellInit =
       # fish
       ''
@@ -70,8 +38,6 @@ in
 
         starship init fish | source
         enable_transience
-
-        fzf_configure_bindings --history=ctrl-r,ctrl-r
       '';
 
     plugins = [
@@ -299,6 +265,7 @@ in
               return 1
             end
 
+            pkill -x nixd
             git status --short
             ${rebuildCmd} $argv
 
@@ -393,7 +360,7 @@ in
       };
     }
     // (
-      if pkgs.stdenv.isDarwin then
+      if pkgs.stdenv.hostPlatform.isDarwin then
         {
           kickstart = {
             argumentNames = [ "service" ];

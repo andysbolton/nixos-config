@@ -13,16 +13,17 @@
   };
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs-darwin.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
+    # TODO: point to nixpkgs-26.11-darwin when it's available
+    nixpkgs-darwin.url = "github:NixOS/nixpkgs/nixpkgs-26.11";
     nixpkgs-unstable-darwin.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
     claude-code.url = "github:sadjow/claude-code-nix";
 
     nix-darwin = {
-      url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
-      inputs.nixpkgs.follows = "nixpkgs";
+      url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
+      inputs.nixpkgs.follows = "nixpkgs-darwin";
     };
 
     disko = {
@@ -36,7 +37,7 @@
     };
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -55,7 +56,7 @@
     };
 
     stylix = {
-      url = "github:nix-community/stylix/release-26.05";
+      url = "github:nix-community/stylix/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -94,22 +95,16 @@
 
   outputs =
     {
-      claude-code,
-      disko,
       flake-parts,
-      home-manager,
       import-tree,
-      nix-darwin,
-      nix-homebrew,
       nixpkgs,
-      opnix,
-      stylix,
       ...
     }@inputs:
     flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [
         flake-parts.flakeModules.modules
         (import-tree ./modules)
+        (import-tree.match ".*/host\\.nix" ./hosts)
       ];
 
       systems = [
@@ -118,60 +113,6 @@
       ];
 
       flake = {
-        nixosConfigurations.main =
-          let
-            extraSpecialArgs = {
-              inherit inputs;
-            };
-          in
-          nixpkgs.lib.nixosSystem {
-            specialArgs = extraSpecialArgs;
-            modules = [
-              ./hosts/main/configuration.nix
-              disko.nixosModules.disko
-              home-manager.nixosModules.home-manager
-              inputs.optnix.nixosModules.optnix
-              stylix.nixosModules.stylix
-              {
-                home-manager.users.andy = ./home-manager/linux.nix;
-                home-manager.extraSpecialArgs = extraSpecialArgs;
-                home-manager.useGlobalPkgs = true;
-                home-manager.useUserPackages = false;
-                home-manager.sharedModules = [
-                  opnix.homeManagerModules.default
-                  stylix.homeModules.stylix
-                ];
-              }
-            ];
-          };
-
-        nixosConfigurations.portable =
-          let
-            extraSpecialArgs = {
-              inherit inputs;
-            };
-          in
-          nixpkgs.lib.nixosSystem {
-            specialArgs = extraSpecialArgs;
-            modules = [
-              ./hosts/portable/configuration.nix
-              disko.nixosModules.disko
-              home-manager.nixosModules.home-manager
-              inputs.optnix.nixosModules.optnix
-              stylix.nixosModules.stylix
-              {
-                home-manager.users.andy = ./home-manager/linux.nix;
-                home-manager.extraSpecialArgs = extraSpecialArgs;
-                home-manager.useGlobalPkgs = true;
-                home-manager.useUserPackages = false;
-                home-manager.sharedModules = [
-                  opnix.homeManagerModules.default
-                  stylix.homeModules.stylix
-                ];
-              }
-            ];
-          };
-
         nixosConfigurations.jetkvm-kiosk-aarch64 = nixpkgs.lib.nixosSystem {
           system = "aarch64-linux";
           modules = [ ./hosts/jetkvm-kiosk.nix ];
@@ -187,40 +128,6 @@
           specialArgs = { inherit inputs; };
           modules = [ ./hosts/netboot.nix ];
         };
-
-        darwinConfigurations.work-darwin =
-          let
-            extraSpecialArgs = {
-              inherit inputs;
-            };
-          in
-          nix-darwin.lib.darwinSystem {
-            specialArgs = extraSpecialArgs;
-            modules = [
-              ./hosts/work-darwin/configuration.nix
-              home-manager.darwinModules.home-manager
-              inputs.optnix.darwinModules.optnix
-              stylix.darwinModules.stylix
-              {
-                home-manager.users.andybolton = ./home-manager/darwin.nix;
-                home-manager.extraSpecialArgs = extraSpecialArgs;
-                home-manager.useGlobalPkgs = true;
-                home-manager.useUserPackages = false;
-                home-manager.sharedModules = [
-                  opnix.homeManagerModules.default
-                  stylix.homeModules.stylix
-                ];
-              }
-              nix-homebrew.darwinModules.nix-homebrew
-              {
-                nix-homebrew = {
-                  enable = true;
-                  enableRosetta = false;
-                  user = "andybolton";
-                };
-              }
-            ];
-          };
       };
     };
 }

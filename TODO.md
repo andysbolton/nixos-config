@@ -46,5 +46,5 @@
 ## general
 
 - [ ] check out lazygit
-- [ ] fzf fish
+- [x] fzf fish
 - [ ] postmarketOS

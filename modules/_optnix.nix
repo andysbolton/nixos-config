@@ -10,8 +10,8 @@ let
   optnixLib = inputs.optnix.mkLib pkgs;
   host = config.networking.hostName;
   flakeAttr =
-    if pkgs.stdenv.isDarwin then
-      "darwinConfigurations.${host}-darwin"
+    if pkgs.stdenv.hostPlatform.isDarwin then
+      "darwinConfigurations.${host}"
     else
       "nixosConfigurations.${host}";
   user = lib.head (lib.attrNames config.home-manager.users);

@@ -86,7 +86,7 @@ if is_mac() then
 
 	config.window_decorations = "RESIZE"
 else
-	config.window_decorations = "NONE"
+	config.window_decorations = "TITLE|RESIZE"
 end
 
 wezterm.on("format-tab-title", function(tab, tabs)

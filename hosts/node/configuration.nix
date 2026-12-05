@@ -11,10 +11,9 @@
     inputs.self.modules.nixos.fleet
     inputs.self.modules.nixos.fleet-ssh
     inputs.self.modules.nixos.headless
+    inputs.self.modules.nixos.host-cert
+    inputs.self.modules.nixos.tailscale-enroll
   ];
-
-  # Remove after referencing hardware.nix
-  nixpkgs.hostPlatform = "x86_64-linux";
 
   virtualisation.vmVariant.boot.resumeDevice = lib.mkForce "";
 

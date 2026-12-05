@@ -12,21 +12,22 @@ in
   imports = [
     ../../modules/_theme.nix
     ../../modules/_optnix.nix
+    inputs.self.modules.darwin.fish
+    inputs.self.modules.darwin.fleet-ssh
+    inputs.self.modules.darwin.me
     inputs.self.modules.darwin.nixpkgs
+    inputs.self.modules.darwin.opnix
     inputs.self.modules.darwin.remote-access
+    inputs.self.modules.darwin.sops
   ];
 
   nixpkgs.hostPlatform.system = "aarch64-darwin";
 
   networking.hostName = "work";
 
+  me.username = "andybolton";
+
   theme.fontSize = 13;
-
-  users.users.andybolton = {
-    home = "/Users/andybolton";
-  };
-
-  system.primaryUser = "andybolton";
 
   nix.settings = {
     experimental-features = [
@@ -73,8 +74,8 @@ in
     onActivation = {
       # "zap" removes manually installed brews and casks
       cleanup = "zap";
-      autoUpdate = true;
-      upgrade = true;
+      autoUpdate = false;
+      upgrade = false;
     };
     taps = [ "koekeishiya/formulae" ];
     brews = [
@@ -391,8 +392,8 @@ in
       user = config.system.primaryUser;
     in
     ''
-      sudo -u ${user} ${pkgs.desktoppr}/bin/desktoppr scale stretch
       sudo -u ${user} ${pkgs.desktoppr}/bin/desktoppr ${config.theme.wallpaper}
+      sudo -u ${user} ${pkgs.desktoppr}/bin/desktoppr scale stretch
     '';
 
   system.stateVersion = 6;

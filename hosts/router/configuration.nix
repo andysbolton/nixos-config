@@ -6,20 +6,51 @@
   ...
 }:
 let
-  routerIp = "10.0.10.1";
-  subnet = "10.0.10.0/24";
+  mkVlan =
+    {
+      id,
+      tagged ? true,
+    }:
+    let
+      idString = toString id;
+    in
+    {
+      inherit id tagged;
+      name = if tagged then "${internalInterface}.${idString}" else internalInterface;
+      gateway = "10.0.${idString}.1";
+      subnet = "10.0.${idString}.0/24";
+    };
+
+  vlans = {
+    management = mkVlan {
+      id = 10;
+      tagged = false;
+    };
+    cluster = mkVlan {
+      id = 20;
+    };
+    storage = mkVlan {
+      id = 30;
+    };
+  };
+
+  taggedVlans = vlans |> lib.filterAttrs (_: vlan: vlan.tagged);
+
+  internalInterface = "enp1s0";
 in
 {
   imports = [
     ./disko.nix
     ./hardware-configuration.nix
+    ./virtualization.nix
     inputs.self.modules.nixos.base
     inputs.self.modules.nixos.fleet
     inputs.self.modules.nixos.headless
-    inputs.self.modules.nixos.host-cert-client
+    inputs.self.modules.nixos.host-cert
     inputs.self.modules.nixos.host-cert-signer
     inputs.self.modules.nixos.pxe
-    inputs.sops-nix.nixosModules.sops
+    inputs.self.modules.nixos.sops
+    inputs.self.modules.nixos.tailscale-key-minter
   ];
 
   environment.systemPackages = with pkgs; [
@@ -34,7 +65,7 @@ in
     nat = {
       enable = true;
       externalInterface = "eno1";
-      internalInterfaces = [ "enp1s0" ];
+      internalInterfaces = [ internalInterface ];
     };
     nftables.enable = true;
     useDHCP = false;
@@ -52,25 +83,45 @@ in
     };
   };
 
-  hostCertSigner.firewallInterfaces = [ "enp1s0" ];
+  fleet.hostCertSigner.firewallInterfaces = [ internalInterface ];
+  fleet.tailscaleKeyMinter.firewallInterfaces = [ internalInterface ];
 
   systemd.network = {
     enable = true;
-    networks.wan = {
-      name = "eno1";
-      DHCP = "yes";
-      dhcpV4Config.RequestAddress = "192.168.1.155";
-    };
-    networks.management = {
-      name = "enp1s0";
-      address = [ "${routerIp}/24" ];
-      linkConfig.RequiredForOnline = "no";
-      dns = [ routerIp ];
-      domains = [
-        "home.arpa"
-        "~10.in-addr.arpa"
-      ];
-    };
+    networks = {
+      wan = {
+        name = "eno1";
+        DHCP = "yes";
+        dhcpV4Config.RequestAddress = "192.168.1.155";
+      };
+      management = {
+        name = internalInterface;
+        address = [ "${vlans.management.gateway}/24" ];
+        linkConfig.RequiredForOnline = "no";
+        dns = [ vlans.management.gateway ];
+        domains = [
+          "home.arpa"
+          "~10.in-addr.arpa"
+        ];
+        vlan = lib.attrNames taggedVlans;
+      };
+    }
+    // lib.mapAttrs (_: { name, gateway, ... }: {
+      inherit name;
+      address = [ "${gateway}/24" ];
+    }) taggedVlans;
+
+    netdevs = lib.mapAttrs' (
+      _:
+      { name, id, ... }:
+      lib.nameValuePair "${name}" {
+        netdevConfig = {
+          Name = name;
+          Kind = "vlan";
+        };
+        vlanConfig.Id = id;
+      }
+    ) taggedVlans;
   };
 
   services.meshcentral.enable = true;
@@ -79,13 +130,13 @@ in
     enable = true;
     settings = {
       interfaces-config = {
-        interfaces = [ "enp1s0" ];
+        interfaces = [ internalInterface ];
       };
       match-client-id = false;
       subnet4 = [
         {
           id = 1;
-          subnet = subnet;
+          subnet = vlans.management.subnet;
           pools = [
             { pool = "10.0.10.150 - 10.0.10.240"; }
           ];
@@ -97,11 +148,11 @@ in
           option-data = [
             {
               name = "routers";
-              data = routerIp;
+              data = vlans.management.gateway;
             }
             {
               name = "domain-name-servers";
-              data = routerIp;
+              data = vlans.management.gateway;
             }
             {
               name = "domain-search";
@@ -120,11 +171,11 @@ in
     settings = {
       server = {
         interface = [
-          routerIp
+          vlans.management.gateway
           "127.0.0.1"
         ];
         access-control = [
-          "${subnet} allow"
+          "${vlans.management.subnet} allow"
           "127.0.0.0/8 allow"
         ];
         local-zone = ''"home.arpa." static'';
@@ -149,7 +200,7 @@ in
   };
 
   pxe = {
-    firewallInterfaces = [ "enp1s0" ];
+    firewallInterfaces = [ internalInterface ];
     wipe = true;
   };
 
@@ -160,11 +211,15 @@ in
 
   services.harmonia.cache.enable = true;
 
-  sops = {
-    defaultSopsFile = ../../secrets/router.yaml;
-    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
-    secrets."host_ca" = { };
-  };
+  sops =
+    let
+      tailscaleOnboarder = "tailscale/oauth/onboarder";
+    in
+    {
+      secrets."host_ca" = { };
+      secrets."${tailscaleOnboarder}/id" = { };
+      secrets."${tailscaleOnboarder}/secret" = { };
+    };
 
   system.extraDependencies =
     config.fleet.nodes

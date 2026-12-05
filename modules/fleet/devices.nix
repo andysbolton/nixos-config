@@ -86,7 +86,10 @@ in
         };
       };
 
-      config.fleet = config.fleet;
+      config = {
+        fleet = config.fleet;
+        time.timeZone = "America/New_York";
+      };
     };
   };
 }
