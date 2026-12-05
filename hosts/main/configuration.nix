@@ -2,6 +2,7 @@
   config,
   pkgs,
   inputs,
+  lib,
   ...
 }:
 {
@@ -23,8 +24,8 @@
     ../../modules/_uplink-shaping.nix
     ../../modules/_claude-mem-sync
     inputs.self.modules.nixos.dyndns
+    inputs.self.modules.nixos.filebrowser-quantum
     inputs.self.modules.nixos.opnix
-    inputs.self.modules.nixos.pxe
     inputs.self.modules.nixos.sops
     # inputs.wayland-pipewire-idle-inhibit.nixosModules.default
   ];
@@ -83,11 +84,6 @@
     secrets.sonarr_api_key = { };
   };
 
-  # pxe = {
-  #   firewallInterfaces = [ "enp12s0" ];
-  #   wipe = false;
-  # };
-
   networking.firewall.allowedUDPPorts = [
     4242 # lan-mouse
     32400 # Plex Media Server
@@ -142,13 +138,31 @@
     wgConfPath = config.sops.secrets."proton-vpn.conf".path;
   };
 
-  services.filebrowser = {
-    enable = true;
-    settings = {
-      port = 8782;
-      root = "/mnt/Media/Music/sufifi";
+  sops.templates."acme.env".content = ''
+    CLOUDFLARE_DNS_API_TOKEN=${config.sops.placeholder.cloudfare_api_key}
+  '';
+
+  security.acme = {
+    acceptTerms = true;
+    defaults.email = "andy.s.bolton@gmail.com";
+    certs."upload.andybolton.sh" = {
+      dnsProvider = "cloudflare";
+      group = "nginx";
+      environmentFile = config.sops.templates."acme.env".path;
     };
   };
+
+  services.nginx = {
+    enable = true;
+    recommendedProxySettings = true;
+    recommendedTlsSettings = true;
+    virtualHosts."upload.andybolton.sh" = {
+      useACMEHost = "upload.andybolton.sh";
+      forceSSL = true;
+      locations."/".proxyPass = "http://127.0.0.1:8772";
+    };
+  };
+  users.users.nginx.extraGroups = [ "acme" ];
 
   # Disabled for now due to the cursed Oct. 7th and Oct. 18th cycle that created an orphaned graphical-session.target.
 
@@ -170,6 +184,8 @@
   #     }
   #   ];
   # };
+
+  services.filebrowser-quantum.addToGroup = [ "andy" ];
 
   services.meshcentral = {
     enable = true;

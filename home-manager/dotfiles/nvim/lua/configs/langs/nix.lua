@@ -31,7 +31,7 @@ return {
   },
   formatter = {
     actions = function()
-      if vim.fs.root(0, "flake.nix") then return { exe = "nix", args = { "fmt" }, stdin = true } end
+      -- if vim.fs.root(0, "flake.nix") then return { exe = "nix", args = { "fmt" }, stdin = true } end
       return { exe = "nixfmt", args = { "-" }, stdin = true }
     end,
   },
