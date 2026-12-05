@@ -30,11 +30,10 @@ return {
     },
   },
   formatter = {
-    name = "nixfmt",
-    autoinstall = false,
-    actions = {
-      function() return require("formatter.filetypes.nix").nixfmt() end,
-    },
+    actions = function()
+      if vim.fs.root(0, "flake.nix") then return { exe = "nix", args = { "fmt" }, stdin = true } end
+      return { exe = "nixfmt", args = { "-" }, stdin = true }
+    end,
   },
   treesitter = "nix",
 }

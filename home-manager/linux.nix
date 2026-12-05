@@ -103,7 +103,7 @@ in
           padding = config.lib.formats.rasi.mkLiteral "3px";
         };
       };
-      extraConfig = {
+      settings = {
         markup-rows = true;
         kb-cancel = "Escape,Control+c";
         kb-secondary-copy = "Control+Shift+c";

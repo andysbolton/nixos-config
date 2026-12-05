@@ -69,6 +69,15 @@
   #   extraPackages = with pkgs; [ intel-media-driver ];
   # };
 
+  nix = {
+    settings = {
+      max-jobs = 3;
+      cores = 4;
+    };
+    daemonCPUSchedPolicy = "idle";
+    daemonIOSchedClass = "idle";
+  };
+
   sops = {
     secrets.wifi = {
       owner = "wpa_supplicant";

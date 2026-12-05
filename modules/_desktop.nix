@@ -27,7 +27,6 @@
   services.pipewire = {
     enable = true;
     pulse.enable = true;
-    jack.enable = true;
   };
 
   security.rtkit.enable = true;
@@ -111,7 +110,7 @@
   # Truecolor TTYs with TTF fonts on VT2 and up; greetd keeps VT1.
   services.kmscon = {
     enable = true;
-    term = "xterm-256color";
+    config.term = "xterm-256color";
   };
 
   services.greetd = {
@@ -153,16 +152,6 @@
 
   services.resolved.enable = true;
 
-  services.avahi = {
-    enable = true;
-    nssmdns4 = true;
-    publish = {
-      enable = true;
-      addresses = true;
-      hinfo = true;
-      workstation = true;
-    };
-  };
   services.dbus.enable = true;
   services.blueman.enable = true;
   services.udisks2.enable = true;
