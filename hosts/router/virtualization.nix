@@ -10,7 +10,6 @@
     virtualisation = {
       memorySize = 1024 * 8;
       cores = 6;
-      msize = 524288;
       # useNixStoreImage = true;
       qemu.networkingOptions = lib.mkForce [
         # WAN: user-mode NAT with internet access → eno1

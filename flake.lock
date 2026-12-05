@@ -597,11 +597,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796446319,
-        "narHash": "sha256-rIEtiYGiRhXlnSHAD36Fw7coHxLAiYi4EOj+dQYTEQA=",
+        "lastModified": 1796448680,
+        "narHash": "sha256-Ei5GPZJ6O2cUzGN1l+qtfyQvXHamZTNfNoPmE2fNqvA=",
         "owner": "andysbolton",
         "repo": "opnix",
-        "rev": "a34db7cef3138391ee4ab02ecd984ba3c90eb6d7",
+        "rev": "9b374de79690fcd197f8f23e6adf67cc6df2846b",
         "type": "github"
       },
       "original": {

@@ -265,6 +265,7 @@ in
               return 1
             end
 
+            pkill -x nixd
             git status --short
             ${rebuildCmd} $argv
 

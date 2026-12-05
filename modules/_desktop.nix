@@ -121,9 +121,7 @@
         user = "andy";
       };
       default_session = {
-        command = ''
-          ${pkgs.tuigreet}/bin/tuigreet --time --cmd "uwsm start river.desktop"
-        '';
+        command = "${pkgs.tuigreet}/bin/tuigreet --time --cmd 'uwsm start river.desktop'";
         user = "greeter";
       };
     };

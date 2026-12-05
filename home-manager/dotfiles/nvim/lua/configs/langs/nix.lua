@@ -23,7 +23,7 @@ return {
     settings = {
       nixd = {
         nixpkgs = {
-          expr = "import " .. getflake .. ".inputs.nixpkgs { }",
+          expr = "import <nixpkgs> { }",
         },
         options = options,
       },
