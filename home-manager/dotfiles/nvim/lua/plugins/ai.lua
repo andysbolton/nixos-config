@@ -200,7 +200,7 @@ return {
         },
         virtualtext = {
           auto_trigger_ft = { "*" },
-          auto_trigger_ignore_ft = { "neo-tree-popup", "TelescopePrompt" },
+          auto_trigger_ignore_ft = { "neo-tree-popup", "TelecopePrompt" },
           keymap = {
             accept = "<A-A>",
             accept_line = "<A-a>",

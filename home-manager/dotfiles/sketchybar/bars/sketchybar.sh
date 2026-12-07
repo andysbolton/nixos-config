@@ -131,9 +131,10 @@ hammerspoon_profile=(
   icon.drawing=off
   script="$PLUGIN_DIR/hammerspoon_profile.sh"
   "${block[@]}"
-  update_freq=1
   background.padding_right=0
 )
 
-"$BAR_NAME" --add item hammerspoon_profile right \
-  --set hammerspoon_profile "${hammerspoon_profile[@]}"
+"$BAR_NAME" --add event hammerspoon_profile \
+  --add item hammerspoon_profile right \
+  --set hammerspoon_profile "${hammerspoon_profile[@]}" \
+  --subscribe hammerspoon_profile hammerspoon_profile

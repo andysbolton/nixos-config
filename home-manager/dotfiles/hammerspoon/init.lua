@@ -131,19 +131,24 @@ end)
 -- launchctl errors harmlessly when skhd is already in the target state.
 local SKHD_ON = 'launchctl bootstrap gui/$(id -u) "$HOME/Library/LaunchAgents/org.nixos.skhd.plist"'
 local SKHD_OFF = "launchctl bootout gui/$(id -u)/org.nixos.skhd"
+local SKETCHYBAR = "/etc/profiles/per-user/" .. os.getenv("USER") .. "/bin/sketchybar"
+
+local function setProfile(name, skhd)
+	Profile = name
+	hs.task.new("/bin/sh", nil, { "-c", skhd }):start()
+	hs.task.new(SKETCHYBAR, nil, { "--trigger", "hammerspoon_profile", "PROFILE=" .. name }):start()
+end
 
 local function work()
 	keyTap:start()
 	scrollTap:start()
-	hs.execute(SKHD_ON, true)
-	Profile = "work"
+	setProfile("work", SKHD_ON)
 end
 
 local function linux()
 	keyTap:stop()
 	scrollTap:stop()
-	hs.execute(SKHD_OFF, true)
-	Profile = "linux"
+	setProfile("linux", SKHD_OFF)
 end
 
 work()
