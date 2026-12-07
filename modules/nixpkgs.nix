@@ -1,38 +1,5 @@
 { inputs, ... }:
 let
-  overlays = [
-    (final: prev: {
-      _1password-gui =
-        if prev.stdenv.hostPlatform.isDarwin then
-          prev._1password-gui.overrideAttrs (old: {
-            src = old.src.overrideAttrs {
-              outputHash = "sha256-WrWbGzBK65tVNl9Dc3OnJURiPpfbNLOYUJcVT0ETaAs=";
-            };
-          })
-        else
-          prev._1password-gui;
-
-      gatherv2 = prev.callPackage ../pkgs/gatherv2.nix { };
-
-      tokyonight-extras = prev.callPackage ../pkgs/tokyonight-extras.nix { };
-
-      unstable =
-        import
-          (
-            if prev.stdenv.hostPlatform.isDarwin then
-              inputs.nixpkgs-unstable-darwin
-            else
-              inputs.nixpkgs-unstable
-          )
-          {
-            system = prev.stdenv.hostPlatform.system;
-            overlays = unstableOverlays;
-            config.allowUnfree = true;
-          };
-    })
-    inputs.claude-code.overlays.default
-  ];
-
   unstableOverlays = [
     (final: prev: {
       yabai = prev.yabai.overrideAttrs (old: {
@@ -54,6 +21,31 @@ let
       });
     })
   ];
+
+  overlays = [
+    (final: prev: {
+      gatherv2 = prev.callPackage ../pkgs/gatherv2.nix { };
+
+      tokyonight-extras = prev.callPackage ../pkgs/tokyonight-extras.nix { };
+
+      unstable =
+        import
+          (
+            if prev.stdenv.hostPlatform.isDarwin then
+              inputs.nixpkgs-unstable-darwin
+            else
+              inputs.nixpkgs-unstable
+          )
+          {
+            system = prev.stdenv.hostPlatform.system;
+            overlays = unstableOverlays;
+            config.allowUnfree = true;
+          };
+    })
+
+    inputs.claude-code.overlays.default
+  ];
+
   nixpkgs = {
     nixpkgs.overlays = overlays;
     nixpkgs.config.allowUnfree = true;
