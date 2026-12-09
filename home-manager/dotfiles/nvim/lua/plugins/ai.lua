@@ -202,8 +202,8 @@ return {
           auto_trigger_ft = { "*" },
           auto_trigger_ignore_ft = { "neo-tree-popup", "TelescopePrompt" },
           keymap = {
-            accept = "<A-A>",
-            accept_line = "<A-a>",
+            accept = "<A-N>",
+            accept_line = "<A-n>",
             accept_n_lines = "<A-z>",
             prev = "<A-[>",
             next = "<A-]>",

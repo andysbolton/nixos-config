@@ -1,7 +1,9 @@
 { config, lib, ... }:
 let
+  networking = config.fleet.networking;
+
   deviceModule =
-    { name, ... }:
+    { name, config, ... }:
     {
       options = {
         name = lib.mkOption {
@@ -9,8 +11,12 @@ let
           default = name;
         };
         mac = lib.mkOption { type = lib.types.str; };
-        ip = lib.mkOption { type = lib.types.str; };
         type = lib.mkOption { type = lib.types.str; };
+        host = lib.mkOption { type = lib.types.ints.between 1 254; };
+        addresses = lib.mkOption {
+          type = lib.types.attrsOf lib.types.str;
+          default = lib.mapAttrs (_: network: "${network.prefix}.${toString config.host}") networking.vlans;
+        };
       };
     };
 
@@ -41,6 +47,13 @@ let
       readOnly = true;
       description = "All devices in my homelab.";
     };
+    devicesByAddress = lib.mkOption {
+      default =
+        config.fleet.nodes // { inherit (config.fleet) router; }
+        |> lib.mapAttrs' (name: device: lib.nameValuePair device.addresses.management device);
+      readOnly = true;
+      description = "Devices by address.";
+    };
   };
 in
 {
@@ -50,24 +63,24 @@ in
     fleet = {
       router = {
         mac = "00:a0:c9:a1:1e:5c";
-        ip = "10.0.10.1";
+        host = 1;
       };
       switch = {
         mac = "e0:d3:62:56:01:40";
-        ip = "10.0.10.100";
+        host = 100;
       };
       nodes = {
         node1 = {
           mac = "e8:6a:64:ef:2c:8b";
-          ip = "10.0.10.101";
+          host = 101;
         };
         node2 = {
           mac = "e8:6a:64:ff:ee:f8";
-          ip = "10.0.10.102";
+          host = 102;
         };
         node3 = {
           mac = "98:fa:9b:00:29:c6";
-          ip = "10.0.10.103";
+          host = 103;
         };
       };
       devices = {
@@ -87,7 +100,14 @@ in
       };
 
       config = {
-        fleet = config.fleet;
+        fleet = {
+          inherit (config.fleet)
+            router
+            switch
+            nodes
+            devices
+            ;
+        };
         time.timeZone = "America/New_York";
       };
     };

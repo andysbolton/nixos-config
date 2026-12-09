@@ -7,3 +7,6 @@ home-manager/work.toml
 
 # QEMU disks
 *.qcow2
+
+# VM NixOS builds
+*-vm

@@ -25,7 +25,6 @@ in
   flake.modules.homeManager.fleet-ssh =
     let
       devices = config.fleet.devices;
-      routerName = lib.head (lib.attrNames (lib.filterAttrs (_: d: d.type == "router") devices));
     in
     {
       programs.ssh.settings = lib.mapAttrs (
@@ -34,8 +33,8 @@ in
           { hostname = "${name}.${config.remoteAccess.tailnet}"; }
         else
           {
-            hostname = device.ip;
-            proxyjump = routerName;
+            hostname = device.addresses.management;
+            proxyjump = devices.router.name;
           }
           // lib.optionalAttrs (device.type == "switch") {
             user = "admin";

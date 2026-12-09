@@ -7,11 +7,9 @@ let
   fleet = config.fleet;
   minter = {
     port = 9945;
-    ip = fleet.devices.router.ip;
+    ip = fleet.devices.router.addresses.management;
   };
-  devices = fleet.nodes // {
-    inherit (fleet) router;
-  };
+  devicesByAddress = config.fleet.devicesByAddress;
 in
 {
   flake.modules.nixos = {
@@ -49,9 +47,7 @@ in
             script = ''
               echo "Received request from $REMOTE_ADDR." >&2
 
-              devices='${
-                devices |> lib.mapAttrs' (name: device: lib.nameValuePair device.ip device) |> builtins.toJSON
-              }'
+              devices='${devicesByAddress |> builtins.toJSON}'
 
               device=$(echo "$devices" | jq -r --arg ip "$REMOTE_ADDR" '.[$ip] // empty')
 

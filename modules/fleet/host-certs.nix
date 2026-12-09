@@ -7,11 +7,9 @@ let
   fleet = config.fleet;
   signer = {
     port = 9944;
-    ip = fleet.devices.router.ip;
+    ip = fleet.devices.router.addresses.management;
   };
-  devices = fleet.nodes // {
-    inherit (fleet) router;
-  };
+  devicesByAddress = config.fleet.devicesByAddress;
   tailnet = config.remoteAccess.tailnet;
 in
 {
@@ -55,9 +53,7 @@ in
                 exit 1
               fi
 
-              devices='${
-                devices |> lib.mapAttrs' (name: device: lib.nameValuePair device.ip device) |> builtins.toJSON
-              }'
+              devices='${devicesByAddress |> builtins.toJSON}'
 
               device=$(echo "$devices" | jq -r --arg ip "$REMOTE_ADDR" '.[$ip] // empty')
 

@@ -43,6 +43,10 @@
         ssid = "Hammy 5 GHz";
         pskSecret = "parents";
       }
+      {
+        ssid = "LDWP_5G";
+        pskSecret = "dougie";
+      }
     ];
   };
 

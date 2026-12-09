@@ -6,37 +6,11 @@
   ...
 }:
 let
-  mkVlan =
-    {
-      id,
-      tagged ? true,
-    }:
-    let
-      idString = toString id;
-    in
-    {
-      inherit id tagged;
-      name = if tagged then "${internalInterface}.${idString}" else internalInterface;
-      gateway = "10.0.${idString}.1";
-      subnet = "10.0.${idString}.0/24";
-    };
-
-  vlans = {
-    management = mkVlan {
-      id = 10;
-      tagged = false;
-    };
-    cluster = mkVlan {
-      id = 20;
-    };
-    storage = mkVlan {
-      id = 30;
-    };
-  };
-
-  taggedVlans = vlans |> lib.filterAttrs (_: vlan: vlan.tagged);
-
+  networking = config.fleet.networking;
+  vlans = networking.vlans;
+  router = config.fleet.router;
   internalInterface = "enp1s0";
+  taggedVlans = networking.taggedVlans;
 in
 {
   imports = [
@@ -51,6 +25,7 @@ in
     inputs.self.modules.nixos.pxe
     inputs.self.modules.nixos.sops
     inputs.self.modules.nixos.tailscale-key-minter
+    inputs.self.modules.nixos.virtualization
   ];
 
   environment.systemPackages = with pkgs; [
@@ -70,7 +45,7 @@ in
     nftables.enable = true;
     useDHCP = false;
     useNetworkd = true;
-    firewall.interfaces.enp1s0 = {
+    firewall.interfaces.${internalInterface} = {
       allowedTCPPorts = [
         22 # SSH
         53 # DNS
@@ -96,9 +71,9 @@ in
       };
       management = {
         name = internalInterface;
-        address = [ "${vlans.management.gateway}/24" ];
+        address = [ "${router.addresses.management}/24" ];
         linkConfig.RequiredForOnline = "no";
-        dns = [ vlans.management.gateway ];
+        dns = [ router.addresses.management ];
         domains = [
           "home.arpa"
           "~10.in-addr.arpa"
@@ -106,17 +81,17 @@ in
         vlan = lib.attrNames taggedVlans;
       };
     }
-    // lib.mapAttrs (_: { name, gateway, ... }: {
-      inherit name;
-      address = [ "${gateway}/24" ];
+    // lib.mapAttrs (vlan: _: {
+      name = vlan;
+      address = [ "${router.addresses.${vlan}}/24" ];
     }) taggedVlans;
 
-    netdevs = lib.mapAttrs' (
-      _:
-      { name, id, ... }:
-      lib.nameValuePair "${name}" {
+    netdevs = lib.mapAttrs (
+      vlan:
+      { id, ... }:
+      {
         netdevConfig = {
-          Name = name;
+          Name = vlan;
           Kind = "vlan";
         };
         vlanConfig.Id = id;
@@ -135,24 +110,24 @@ in
       match-client-id = false;
       subnet4 = [
         {
-          id = 1;
+          id = vlans.management.id;
           subnet = vlans.management.subnet;
           pools = [
-            { pool = "10.0.10.150 - 10.0.10.240"; }
+            { pool = "${vlans.management.prefix}.150 - ${vlans.management.prefix}.240"; }
           ];
-          reservations = lib.mapAttrsToList (_: d: {
-            hw-address = d.mac;
-            ip-address = d.ip;
-            hostname = d.name;
+          reservations = lib.mapAttrsToList (_: device: {
+            hw-address = device.mac;
+            ip-address = device.addresses.management;
+            hostname = device.name;
           }) config.fleet.devices;
           option-data = [
             {
               name = "routers";
-              data = vlans.management.gateway;
+              data = router.addresses.management;
             }
             {
               name = "domain-name-servers";
-              data = vlans.management.gateway;
+              data = router.addresses.management;
             }
             {
               name = "domain-search";
@@ -171,7 +146,7 @@ in
     settings = {
       server = {
         interface = [
-          vlans.management.gateway
+          router.addresses.management
           "127.0.0.1"
         ];
         access-control = [
@@ -180,10 +155,10 @@ in
         ];
         local-zone = ''"home.arpa." static'';
         local-data = lib.mapAttrsToList (
-          _: d: ''"${d.name}.home.arpa. 3600 IN A ${d.ip}"''
+          _: device: ''"${device.name}.home.arpa. 3600 IN A ${device.addresses.management}"''
         ) config.fleet.devices;
         local-data-ptr = lib.mapAttrsToList (
-          _: d: ''"${d.ip} 3600 ${d.name}.home.arpa."''
+          _: device: ''"${device.addresses.management} 3600 ${device.name}.home.arpa."''
         ) config.fleet.devices;
       };
       forward-zone = [
@@ -206,7 +181,7 @@ in
 
   services.pixiecore = {
     dhcpNoBind = true;
-    listen = config.fleet.router.ip;
+    listen = router.addresses.management;
   };
 
   services.harmonia.cache.enable = true;
