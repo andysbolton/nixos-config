@@ -248,6 +248,21 @@ in
               |> lib.concatStringsSep "\n"
             }
           '';
+          # One wake fires several display events at once; collapse them into one serialized reload.
+          onDisplayChange = pkgs.writeShellScript "on-display-change" ''
+            token_file=/tmp/yabai-display-change.token
+            token="$$.$RANDOM"
+            echo "$token" >"$token_file"
+            sleep 2
+            [ "$(cat "$token_file" 2>/dev/null)" = "$token" ] || exit 0
+
+            exec /usr/bin/lockf -k /tmp/yabai-display-change.lock /bin/sh -c '
+              ${ensureDisplays}
+              ${sketchybar} --reload
+              ${sketchybar_bottom} --reload
+              yabai -m rule --apply
+            '
+          '';
         in
         {
           enable = true;
@@ -304,12 +319,7 @@ in
               ${ensureDisplays}
 
               for event in display_added display_removed system_woke; do
-                yabai -m signal --add label="$event" event="$event" action='
-                  ${ensureDisplays}
-                  ${sketchybar} --reload
-                  ${sketchybar_bottom} --reload
-                  yabai -m rule --apply
-                '
+                yabai -m signal --add label="$event" event="$event" action='${onDisplayChange}'
               done
 
               yabai -m rule --apply
