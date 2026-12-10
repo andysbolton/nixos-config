@@ -12,11 +12,12 @@
 ;; Over SSH there's no local clipboard daemon, so route +/* through OSC 52
 ;; (the terminal intercepts it) instead of the normal system-clipboard provider.
 (when (or (os.getenv :SSH_TTY) (os.getenv :SSH_CONNECTION))
-  (let [osc52 (require :vim.ui.clipboard.osc52)]
-    (set vim.g.clipboard
-         {:name "OSC 52"
-          :copy {:+ (osc52.copy "+") :* (osc52.copy "*")}
-          :paste {:+ (osc52.paste "+") :* (osc52.paste "*")}})))
+  (let [osc52 (require :vim.ui.clipboard.osc52)
+        paste (fn []
+                [(vim.fn.split (vim.fn.getreg "") "\n") (vim.fn.getregtype "")])]
+    (set vim.g.clipboard {:name "OSC 52"
+                          :copy {:+ (osc52.copy "+") :* (osc52.copy "*")}
+                          :paste {:+ paste :* paste}})))
 
 ;; Open file:// URIs in this nvim instead of xdg-open.
 (let [system-open vim.ui.open]

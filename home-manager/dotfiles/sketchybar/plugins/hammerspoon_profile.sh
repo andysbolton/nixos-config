@@ -2,7 +2,8 @@
 
 source "$CONFIG_DIR/colors.sh"
 
-PROFILE=$(hs -c "Profile")
+# No event payload when sketchybar (re)starts; ask Hammerspoon once.
+PROFILE=${PROFILE:-$(hs -c "Profile")}
 
 case "$PROFILE" in
 linux) COLOR="$ATTENTION" ;;

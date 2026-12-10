@@ -2,6 +2,7 @@
   config,
   pkgs,
   inputs,
+  lib,
   ...
 }:
 {
@@ -22,8 +23,9 @@
     ../../modules/_monitoring
     ../../modules/_uplink-shaping.nix
     ../../modules/_claude-mem-sync
+    inputs.self.modules.nixos.dyndns
+    inputs.self.modules.nixos.filebrowser-quantum
     inputs.self.modules.nixos.opnix
-    inputs.self.modules.nixos.pxe
     inputs.self.modules.nixos.sops
     # inputs.wayland-pipewire-idle-inhibit.nixosModules.default
   ];
@@ -44,10 +46,13 @@
   boot.kernel.sysctl = {
     "net.core.default_qdisc" = "fq";
     "net.ipv4.tcp_congestion_control" = "bbr";
+    "net.ipv4.conf.all.arp_ignore" = 1;
+    "net.ipv4.conf.all.arp_announce" = 2;
   };
 
   networking.hostName = "main";
   networking.interfaces.enp12s0.wakeOnLan.enable = true;
+  networking.dhcpcd.extraConfig = "clientid";
 
   modules.wireless = {
     enable = true;
@@ -74,20 +79,17 @@
       sopsFile = ../../secrets.yaml;
     };
     secrets."proton-vpn.conf" = { };
+    secrets.cloudfare_api_key = { };
     secrets.radarr_api_key = { };
     secrets.sonarr_api_key = { };
   };
-
-  # pxe = {
-  #   firewallInterfaces = [ "enp12s0" ];
-  #   wipe = false;
-  # };
 
   networking.firewall.allowedUDPPorts = [
     4242 # lan-mouse
     32400 # Plex Media Server
   ];
   networking.firewall.allowedTCPPorts = [
+    4433
     32400 # Plex Media Server
   ];
 
@@ -136,6 +138,32 @@
     wgConfPath = config.sops.secrets."proton-vpn.conf".path;
   };
 
+  sops.templates."acme.env".content = ''
+    CLOUDFLARE_DNS_API_TOKEN=${config.sops.placeholder.cloudfare_api_key}
+  '';
+
+  security.acme = {
+    acceptTerms = true;
+    defaults.email = "andy.s.bolton@gmail.com";
+    certs."upload.andybolton.sh" = {
+      dnsProvider = "cloudflare";
+      group = "nginx";
+      environmentFile = config.sops.templates."acme.env".path;
+    };
+  };
+
+  services.nginx = {
+    enable = true;
+    recommendedProxySettings = true;
+    recommendedTlsSettings = true;
+    virtualHosts."upload.andybolton.sh" = {
+      useACMEHost = "upload.andybolton.sh";
+      forceSSL = true;
+      locations."/".proxyPass = "http://127.0.0.1:8772";
+    };
+  };
+  users.users.nginx.extraGroups = [ "acme" ];
+
   # Disabled for now due to the cursed Oct. 7th and Oct. 18th cycle that created an orphaned graphical-session.target.
 
   # services.sunshine = {
@@ -156,6 +184,8 @@
   #     }
   #   ];
   # };
+
+  services.filebrowser-quantum.addToGroup = [ "andy" ];
 
   services.meshcentral = {
     enable = true;
