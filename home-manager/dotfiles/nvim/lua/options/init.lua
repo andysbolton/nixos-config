@@ -43,7 +43,7 @@ vim.o.smartcase = true
 vim.wo.signcolumn = "auto:2"
 vim.o.updatetime = 250
 vim.o.timeout = true
-vim.o.timeoutlen = 300
+vim.o.timeoutlen = 500
 vim.o.completeopt = "menuone,noselect"
 vim.o.termguicolors = true
 vim.o.splitbelow = true
@@ -52,6 +52,10 @@ vim.o.tabstop = 4
 vim.o.shiftwidth = 4
 vim.o.softtabstop = 4
 vim.o.expandtab = true
+vim.o.foldmethod = "expr"
+vim.o.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+vim.o.foldlevelstart = 99
+vim.o.foldcolumn = "1"
 vim.o.autoread = true
 local function _7_()
   if ((vim.fn.mode() ~= "c") and (vim.bo.buftype ~= "nofile")) then

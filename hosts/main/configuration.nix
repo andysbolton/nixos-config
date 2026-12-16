@@ -150,16 +150,31 @@
       group = "nginx";
       environmentFile = config.sops.templates."acme.env".path;
     };
+    certs."mesh.andybolton.sh" = {
+      dnsProvider = "cloudflare";
+      group = "nginx";
+      environmentFile = config.sops.templates."acme.env".path;
+    };
   };
 
   services.nginx = {
     enable = true;
     recommendedProxySettings = true;
     recommendedTlsSettings = true;
-    virtualHosts."upload.andybolton.sh" = {
-      useACMEHost = "upload.andybolton.sh";
-      forceSSL = true;
-      locations."/".proxyPass = "http://127.0.0.1:8772";
+    virtualHosts = {
+      "upload.andybolton.sh" = {
+        useACMEHost = "upload.andybolton.sh";
+        forceSSL = true;
+        locations."/".proxyPass = "http://127.0.0.1:8772";
+      };
+      "mesh.andybolton.sh" = {
+        useACMEHost = "mesh.andybolton.sh";
+        forceSSL = true;
+        locations."/" = {
+          proxyPass = "https://127.0.0.1:1025";
+          proxyWebsockets = true;
+        };
+      };
     };
   };
   users.users.nginx.extraGroups = [ "acme" ];
@@ -193,6 +208,11 @@
       cert = "mps.andybolton.sh";
       mpsAliasHost = "mps.andybolton.sh";
     };
+    settings.domains."".allowedOrigin = [
+      "main"
+      "localhost"
+      "mesh.andybolton.sh"
+    ];
   };
 
   services.printing.enable = true;

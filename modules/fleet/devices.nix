@@ -1,6 +1,6 @@
 { config, lib, ... }:
 let
-  networking = config.fleet.networking;
+  fleetNetworks = import ./_networks.nix { inherit lib; };
 
   deviceModule =
     { name, config, ... }:
@@ -12,10 +12,10 @@ let
         };
         mac = lib.mkOption { type = lib.types.str; };
         type = lib.mkOption { type = lib.types.str; };
-        host = lib.mkOption { type = lib.types.ints.between 1 254; };
+        host = lib.mkOption { type = lib.types.ints.between 1 fleetNetworks.maxHost; };
         addresses = lib.mkOption {
           type = lib.types.attrsOf lib.types.str;
-          default = lib.mapAttrs (_: network: "${network.prefix}.${toString config.host}") networking.vlans;
+          default = fleetNetworks.all |> lib.mapAttrs (_: { subnet, ... }: subnet.nthHost config.host);
         };
       };
     };
@@ -90,7 +90,7 @@ in
       // config.fleet.nodes;
     };
 
-    flake.modules.nixos.fleet = {
+    flake.modules.nixos.fleet = { pkgs, ... }: {
       options.fleet = options // {
         device = lib.mkOption {
           type = deviceType;
@@ -109,6 +109,16 @@ in
             ;
         };
         time.timeZone = "America/New_York";
+
+        networking.firewall.allowedTCPPorts = [ 2022 ];
+
+        environment.systemPackages = with pkgs; [
+          arp-scan
+          dig
+          ethtool
+          nmap
+          tcpdump
+        ];
       };
     };
   };

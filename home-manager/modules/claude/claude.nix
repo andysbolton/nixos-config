@@ -64,7 +64,7 @@
       {
         model = "opus";
         effortLevel = "high";
-        modelSettings.claude-opus-5-5.effortLevel = "medium";
+        modelSettings.claude-opus-5-5.effortLevel = "high";
         skipWorkflowUsageWarning = true;
         theme = "dark";
         editorMode = "vim";

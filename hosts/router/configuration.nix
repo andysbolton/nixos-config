@@ -6,11 +6,74 @@
   ...
 }:
 let
-  networking = config.fleet.networking;
-  vlans = networking.vlans;
+  fleetNetworks = import ../../modules/fleet/_networks.nix { inherit lib; };
+  trunk = "enp1s0";
+  createNetworks = fleetNetworks.forHost trunk;
+  networks = config.router.networks;
   router = config.fleet.router;
-  internalInterface = "enp1s0";
-  taggedVlans = networking.taggedVlans;
+  tftpAddress = networks.management.subnet.nthHost 2;
+  switchCfg = pkgs.writeTextDir "switch.cfg" ''
+    !SG2008
+
+    system-time ntp UTC-05:00 ${router.addresses.management} 162.159.200.1 12
+
+    system-time dst predefined USA
+
+    user name admin privilege admin secret 5 $1$F4M9B7B7I3G8K<F;N7A1O<E:C5N1@8F1)/--(
+
+    no service reset-disable
+
+    ip ssh server
+
+    snmp-server
+
+    boot autoinstall retry-count 3
+
+    no controller cloud-based privacy-policy
+
+    interface vlan 1
+      ip address-alloc dhcp
+      ipv6 enable
+    #
+
+    ${
+      networks
+      |> lib.filterAttrs (_: network: network.link ? vlan)
+      |> lib.mapAttrsToList (
+        name: network: ''
+          vlan ${toString network.id}
+            name "${name}"
+          #''
+      )
+      |> lib.concatStringsSep "\n\n"
+    }
+
+    interface gigabitEthernet 1/0/1
+    #
+
+    interface gigabitEthernet 1/0/2
+    #
+
+    interface gigabitEthernet 1/0/3
+    #
+
+    interface gigabitEthernet 1/0/4
+    #
+
+    interface gigabitEthernet 1/0/5
+    #
+
+    interface gigabitEthernet 1/0/6
+    #
+
+    interface gigabitEthernet 1/0/7
+    #
+
+    interface gigabitEthernet 1/0/8
+    #
+
+    end
+  '';
 in
 {
   imports = [
@@ -23,159 +86,118 @@ in
     inputs.self.modules.nixos.host-cert
     inputs.self.modules.nixos.host-cert-signer
     inputs.self.modules.nixos.pxe
+    inputs.self.modules.nixos.router
     inputs.self.modules.nixos.sops
     inputs.self.modules.nixos.tailscale-key-minter
     inputs.self.modules.nixos.virtualization
   ];
 
-  environment.systemPackages = with pkgs; [
-    arp-scan
-    dig
-    nmap
-    tcpdump
-  ];
-
   networking = {
     hostName = "router";
-    nat = {
-      enable = true;
-      externalInterface = "eno1";
-      internalInterfaces = [ internalInterface ];
-    };
-    nftables.enable = true;
-    useDHCP = false;
-    useNetworkd = true;
-    firewall.interfaces.${internalInterface} = {
+    firewall.interfaces.${trunk} = {
       allowedTCPPorts = [
         22 # SSH
-        53 # DNS
         5000 # harmonia
       ];
       allowedUDPPorts = [
-        53 # DNS
-        67 # DHCP
+        69 # TFTP
       ];
     };
   };
 
-  fleet.hostCertSigner.firewallInterfaces = [ internalInterface ];
-  fleet.tailscaleKeyMinter.firewallInterfaces = [ internalInterface ];
+  fleet = {
+    hostCertSigner = {
+      firewallInterfaces = [ trunk ];
+    };
+    tailscaleKeyMinter = {
+      firewallInterfaces = [ trunk ];
+    };
+  };
 
-  systemd.network = {
-    enable = true;
-    networks = {
-      wan = {
-        name = "eno1";
-        DHCP = "yes";
-        dhcpV4Config.RequestAddress = "192.168.1.155";
-      };
+  router = {
+    wan.port = "eno1";
+    nat.internalInterfaces = [ trunk ];
+    networks = lib.recursiveUpdate (createNetworks router.host) {
       management = {
-        name = internalInterface;
-        address = [ "${router.addresses.management}/24" ];
-        linkConfig.RequiredForOnline = "no";
-        dns = [ router.addresses.management ];
-        domains = [
-          "home.arpa"
-          "~10.in-addr.arpa"
-        ];
-        vlan = lib.attrNames taggedVlans;
-      };
-    }
-    // lib.mapAttrs (vlan: _: {
-      name = vlan;
-      address = [ "${router.addresses.${vlan}}/24" ];
-    }) taggedVlans;
-
-    netdevs = lib.mapAttrs (
-      vlan:
-      { id, ... }:
-      {
-        netdevConfig = {
-          Name = vlan;
-          Kind = "vlan";
+        dns = {
+          enable = true;
+          hosts = config.fleet.devices |> lib.mapAttrs (name: device: device.addresses.management);
         };
-        vlanConfig.Id = id;
-      }
-    ) taggedVlans;
+
+        timeserver.enable = true;
+
+        dhcp =
+          let
+            reservations =
+              config.fleet.devices
+              |> lib.mapAttrsToList (
+                _: device:
+                {
+                  inherit (device) mac;
+                  ipAddress = device.addresses.management;
+                  hostname = device.name;
+                }
+                // lib.optionalAttrs (device.type == "switch") {
+                  optionData = {
+                    tftp-server-name = tftpAddress;
+                    boot-file-name = "switch.cfg";
+                    tftp-server-address = tftpAddress;
+                  };
+                }
+              );
+          in
+          {
+            enable = true;
+
+            pool = "${networks.management.subnet.nthHost 150} - ${networks.management.subnet.nthHost 240}";
+
+            inherit reservations;
+          };
+
+        networkConfig = {
+          address = [
+            "${tftpAddress}/${toString networks.management.subnet.prefix}"
+          ];
+
+          dns = [ router.addresses.management ];
+          domains = [
+            "home.arpa"
+            "~10.in-addr.arpa"
+          ];
+        };
+      };
+    };
   };
 
   services.meshcentral.enable = true;
 
-  services.kea.dhcp4 = {
-    enable = true;
-    settings = {
-      interfaces-config = {
-        interfaces = [ internalInterface ];
-      };
-      match-client-id = false;
-      subnet4 = [
-        {
-          id = vlans.management.id;
-          subnet = vlans.management.subnet;
-          pools = [
-            { pool = "${vlans.management.prefix}.150 - ${vlans.management.prefix}.240"; }
-          ];
-          reservations = lib.mapAttrsToList (_: device: {
-            hw-address = device.mac;
-            ip-address = device.addresses.management;
-            hostname = device.name;
-          }) config.fleet.devices;
-          option-data = [
-            {
-              name = "routers";
-              data = router.addresses.management;
-            }
-            {
-              name = "domain-name-servers";
-              data = router.addresses.management;
-            }
-            {
-              name = "domain-search";
-              data = "home.arpa";
-            }
-          ];
-        }
-      ];
-      valid-lifetime = 3600;
+  systemd.services.switch-web = {
+    description = "Forward the switch web UI to the tailnet";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "network.target" ];
+    serviceConfig = {
+      ExecStart = "${pkgs.socat}/bin/socat TCP-LISTEN:8100,fork,reuseaddr TCP:${config.fleet.switch.addresses.management}:80";
+      DynamicUser = true;
+      Restart = "on-failure";
     };
   };
 
-  services.unbound = {
+  services.atftpd = {
     enable = true;
-    checkconf = true;
-    settings = {
-      server = {
-        interface = [
-          router.addresses.management
-          "127.0.0.1"
-        ];
-        access-control = [
-          "${vlans.management.subnet} allow"
-          "127.0.0.0/8 allow"
-        ];
-        local-zone = ''"home.arpa." static'';
-        local-data = lib.mapAttrsToList (
-          _: device: ''"${device.name}.home.arpa. 3600 IN A ${device.addresses.management}"''
-        ) config.fleet.devices;
-        local-data-ptr = lib.mapAttrsToList (
-          _: device: ''"${device.addresses.management} 3600 ${device.name}.home.arpa."''
-        ) config.fleet.devices;
-      };
-      forward-zone = [
-        {
-          name = ".";
-          forward-addr = [
-            "1.1.1.1@853#cloudflare-dns.com"
-            "1.0.0.1@853#cloudflare-dns.com"
-          ];
-          forward-tls-upstream = "yes";
-        }
-      ];
-    };
+    root = switchCfg;
+    extraOptions = [
+      "--bind-address"
+      tftpAddress
+    ];
+  };
+
+  systemd.services.atftpd = rec {
+    wants = [ "systemd-networkd-wait-online@${trunk}.service" ];
+    after = wants;
   };
 
   pxe = {
-    firewallInterfaces = [ internalInterface ];
+    firewallInterfaces = [ trunk ];
     wipe = true;
   };
 

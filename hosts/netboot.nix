@@ -95,7 +95,6 @@ in
         "$diskoScript"
 
         cp -a --parents /etc/ssh/ssh_host_ed25519* /mnt
-        echo "$name" > /mnt/etc/hostname
 
         nixos-install --system "$toplevel" --no-root-password
 

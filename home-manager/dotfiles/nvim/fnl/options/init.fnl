@@ -54,7 +54,7 @@
 ;; Decrease update time
 (set vim.o.updatetime 250)
 (set vim.o.timeout true)
-(set vim.o.timeoutlen 300)
+(set vim.o.timeoutlen 500)
 
 ;; Set completeopt to have a better completion experience
 (set vim.o.completeopt "menuone,noselect")
@@ -70,7 +70,13 @@
 (set vim.o.softtabstop 4)
 (set vim.o.expandtab true)
 
+(set vim.o.foldmethod "expr")
+(set vim.o.foldexpr "v:lua.vim.treesitter.foldexpr()")
+(set vim.o.foldlevelstart 99)
+(set vim.o.foldcolumn "1")
+
 (set vim.o.autoread true)
+
 ; I should move this out of this file.
 (vim.api.nvim_create_autocmd [:BufEnter :CursorHold :CursorHoldI :FocusGained]
                              {:pattern ["*"]

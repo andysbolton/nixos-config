@@ -174,43 +174,43 @@ return {
       }
     end,
   },
-  {
-    "milanglacier/minuet-ai.nvim",
-    event = "InsertEnter",
-    config = function()
-      local api_key
-      require("minuet").setup {
-        provider = "codestral",
-        provider_options = {
-          codestral = {
-            -- Called on every request, so read the key file once.
-            api_key = function()
-              if not api_key then
-                local file = io.open(vim.fn.expand "~/.config/minuet/codestral-key")
-                api_key = file and vim.trim(file:read "*a") or ""
-                if file then file:close() end
-              end
-              return api_key
-            end,
-            optional = {
-              max_tokens = 256,
-              stop = { "\n\n" },
-            },
-          },
-        },
-        virtualtext = {
-          auto_trigger_ft = { "*" },
-          auto_trigger_ignore_ft = { "neo-tree-popup", "TelecopePrompt" },
-          keymap = {
-            accept = "<A-N>",
-            accept_line = "<A-n>",
-            accept_n_lines = "<A-z>",
-            prev = "<A-[>",
-            next = "<A-]>",
-            dismiss = "<A-q>",
-          },
-        },
-      }
-    end,
-  },
+  -- {
+  --   "milanglacier/minuet-ai.nvim",
+  --   event = "InsertEnter",
+  --   config = function()
+  --     local api_key
+  --     require("minuet").setup {
+  --       provider = "codestral",
+  --       provider_options = {
+  --         codestral = {
+  --           -- Called on every request, so read the key file once.
+  --           api_key = function()
+  --             if not api_key then
+  --               local file = io.open(vim.fn.expand "~/.config/minuet/codestral-key")
+  --               api_key = file and vim.trim(file:read "*a") or ""
+  --               if file then file:close() end
+  --             end
+  --             return api_key
+  --           end,
+  --           optional = {
+  --             max_tokens = 256,
+  --             stop = { "\n\n" },
+  --           },
+  --         },
+  --       },
+  --       virtualtext = {
+  --         auto_trigger_ft = { "*" },
+  --         auto_trigger_ignore_ft = { "neo-tree-popup", "TelecopePrompt" },
+  --         keymap = {
+  --           accept = "<A-N>",
+  --           accept_line = "<A-n>",
+  --           accept_n_lines = "<A-z>",
+  --           prev = "<A-[>",
+  --           next = "<A-]>",
+  --           dismiss = "<A-q>",
+  --         },
+  --       },
+  --     }
+  --   end,
+  -- },
 }
