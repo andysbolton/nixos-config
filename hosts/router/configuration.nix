@@ -49,15 +49,19 @@ let
     }
 
     interface gigabitEthernet 1/0/1
+      switchport general allowed vlan 20,30 tagged
     #
 
     interface gigabitEthernet 1/0/2
+      switchport general allowed vlan 20,30 tagged
     #
 
     interface gigabitEthernet 1/0/3
+      switchport general allowed vlan 20,30 tagged
     #
 
     interface gigabitEthernet 1/0/4
+      switchport general allowed vlan 20,30 tagged
     #
 
     interface gigabitEthernet 1/0/5
