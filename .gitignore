@@ -10,3 +10,8 @@ home-manager/work.toml
 
 # VM NixOS builds
 *-vm
+
+# terranix
+infra/config.tf.json
+infra/.terraform/
+infra/*.tfstate.backup
