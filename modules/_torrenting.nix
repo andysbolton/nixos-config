@@ -110,12 +110,12 @@ in
         MaxActiveUploads = 10;
         MaxActiveTorrents = 60;
         IgnoreSlowTorrentsForQueueing = true;
-        SlowTorrentsDownloadRate = 10; # KiB/s
-        SlowTorrentsUploadRate = 10; # KiB/s
+        SlowTorrentsDownloadRate = 10; # KiB/s = 0.08192 Mbps
+        SlowTorrentsUploadRate = 10; # KiB/s = 0.08192 Mbps
         SlowTorrentsInactivityTimer = 60;
         DefaultSavePath = downloadPath;
-        GlobalDLSpeedLimit = 61035; # KiB/s
-        GlobalUPSpeedLimit = 500; # KiB/s
+        GlobalDLSpeedLimit = 36621; # KiB/s = 300 Mbps
+        GlobalUPSpeedLimit = 36621; # KiB/s = 300 Mbps
         ShareLimitAction = "Stop";
       };
 

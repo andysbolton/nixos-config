@@ -124,7 +124,7 @@
   };
 
   modules.uplinkShaping = {
-    enable = true;
+    enable = false;
     interface = "enp12s0";
     bandwidth = "34mbit"; # ~92% of measured 36.9 Mb/s upload at paren'ts house.
   };
