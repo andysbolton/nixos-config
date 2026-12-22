@@ -9,8 +9,7 @@
 ;; Sync clipboard between OS and Neovim.
 (set vim.o.clipboard :unnamedplus)
 
-;; Over SSH there's no local clipboard daemon, so route +/* through OSC 52
-;; (the terminal intercepts it) instead of the normal system-clipboard provider.
+;; Wezterm can't do OSC 52 reads, so override paste to return unnamed register.
 (when (or (os.getenv :SSH_TTY) (os.getenv :SSH_CONNECTION))
   (let [osc52 (require :vim.ui.clipboard.osc52)
         paste (fn []

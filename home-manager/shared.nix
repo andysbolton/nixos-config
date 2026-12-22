@@ -90,6 +90,7 @@ in
     bandwhich
     bat # cat replacement with syntax highlighting
     bat-extras.core
+    cf
     delta # syntax-highlighting pager for git diff output
     dig # DNS lookup tool
     deploy-rs

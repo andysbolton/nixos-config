@@ -1,4 +1,5 @@
 {
+  config,
   flake-parts-lib,
   inputs,
   lib,
@@ -12,12 +13,15 @@
     };
   };
 
-  config.flake.checks = builtins.mapAttrs (
-    system: deployLib:
-    removeAttrs (deployLib.deployChecks {
-      nodes = lib.filterAttrs (
-        _: node: node.profiles.system.path.system == system
-      ) inputs.self.deploy.nodes;
-    }) [ "deploy-activate" ]
-  ) inputs.deploy-rs.lib;
+  config.flake.checks =
+    config.systems
+    |> lib.flip lib.getAttrs inputs.deploy-rs.lib
+    |> builtins.mapAttrs (
+      system: deployLib:
+      deployLib.deployChecks {
+        nodes = lib.filterAttrs (
+          _: node: node.profiles.system.path.system == system
+        ) inputs.self.deploy.nodes;
+      }
+    );
 }

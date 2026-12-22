@@ -15,7 +15,8 @@ let
         host = lib.mkOption { type = lib.types.ints.between 1 fleetNetworks.maxHost; };
         addresses = lib.mkOption {
           type = lib.types.attrsOf lib.types.str;
-          default = fleetNetworks.all |> lib.mapAttrs (_: { subnet, ... }: subnet.nthHost config.host);
+          default =
+            fleetNetworks.all |> lib.mapAttrs (_: { subnet, ... }: (subnet.nthHost config.host).address);
         };
       };
     };

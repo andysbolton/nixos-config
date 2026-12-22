@@ -2,7 +2,6 @@
   config,
   pkgs,
   inputs,
-  lib,
   ...
 }:
 {
@@ -19,81 +18,60 @@
     ../../modules/_torrenting.nix
     ../../modules/_steam.nix
     ../../modules/_vpn.nix
-    ../../modules/_wireless.nix
     ../../modules/_monitoring
     ../../modules/_uplink-shaping.nix
     ../../modules/_claude-mem-sync
-    inputs.self.modules.nixos.dyndns
+    # inputs.self.modules.nixos.dyndns
     inputs.self.modules.nixos.filebrowser-quantum
     inputs.self.modules.nixos.opnix
     inputs.self.modules.nixos.sops
+    inputs.self.modules.nixos.wireguard
     # inputs.wayland-pipewire-idle-inhibit.nixosModules.default
   ];
 
-  boot.kernelPackages = pkgs.linuxPackages_6_18;
-  # boot.extraModulePackages = [
-  #   # This kernel's <linux/string.h> dropped strncpy() entirely (replaced by
-  #   # strscpy()); upstream still calls strncpy(), so swap it for the
-  #   # drop-in-safe replacement.
-  #   (config.boot.kernelPackages.nct6687d.overrideAttrs (old: {
-  #     postPatch = (old.postPatch or "") + ''
-  #       sed -i 's/strncpy(valcp, val, 16);/strscpy(valcp, val, 16);/' nct6687.c
-  #     '';
-  #   }))
-  # ];
-  boot.kernelModules = [ "nct6687" ];
-  boot.kernelParams = [ "acpi_enforce_resources=lax" ];
-  boot.kernel.sysctl = {
-    "net.core.default_qdisc" = "fq";
-    "net.ipv4.tcp_congestion_control" = "bbr";
-    "net.ipv4.conf.all.arp_ignore" = 1;
-    "net.ipv4.conf.all.arp_announce" = 2;
+  boot = {
+    kernelPackages = pkgs.linuxPackages_6_18;
+    kernelModules = [ "nct6687" ];
+    kernelParams = [ "acpi_enforce_resources=lax" ];
+    kernel.sysctl = {
+      "net.core.default_qdisc" = "fq";
+      "net.ipv4.tcp_congestion_control" = "bbr";
+      "net.ipv4.conf.all.arp_ignore" = 1;
+      "net.ipv4.conf.all.arp_announce" = 2;
+    };
   };
 
-  networking.hostName = "main";
-  networking.interfaces.enp12s0.wakeOnLan.enable = true;
-  networking.dhcpcd.extraConfig = "clientid";
-
-  modules.wireless = {
-    enable = true;
-    networks = [
-      {
-        ssid = "Hammy 5 GHz";
-        pskSecret = "parents";
-      }
-    ];
+  networking = {
+    hostName = "main";
+    nftables.enable = true;
+    useNetworkd = true;
+    firewall = {
+      allowedTCPPorts = [
+        32400 # Plex Media Server
+      ];
+      allowedUDPPorts = [
+        4242 # lan-mouse
+        32400 # Plex Media Server
+      ];
+    };
+    interfaces.enp12s0.wakeOnLan.enable = true;
   };
+
+  systemd.network.config.routeTables.relay = 100;
 
   users.users.andy.extraGroups = [
     "docker"
     "uinput" # virtual mouse/keyboard
     "wheel"
-    "wpa_supplicant"
   ];
 
   sops = {
-    secrets.wifi = {
-      owner = "wpa_supplicant";
-      group = "wpa_supplicant";
-      mode = "0440";
-      sopsFile = ../../secrets.yaml;
-    };
+    withTerraform = true;
     secrets."proton-vpn.conf" = { };
-    secrets.cloudfare_api_key = { };
     secrets.radarr_api_key = { };
     secrets.sonarr_api_key = { };
   };
 
-  networking.firewall.allowedUDPPorts = [
-    4242 # lan-mouse
-    32400 # Plex Media Server
-  ];
-  networking.firewall.allowedTCPPorts = [
-    4433
-    32400 # Plex Media Server
-  ];
-
-  networking.firewall.interfaces.enp12s0.allowedTCPPorts = [ 4433 ];
   environment.systemPackages = with pkgs; [
     # TODO: move or remove this.
     (retroarch.withCores (
@@ -138,8 +116,8 @@
     wgConfPath = config.sops.secrets."proton-vpn.conf".path;
   };
 
-  sops.templates."acme.env".content = ''
-    CLOUDFLARE_DNS_API_TOKEN=${config.sops.placeholder.cloudfare_api_key}
+  sops.templates."acme/.env".content = ''
+    CLOUDFLARE_DNS_API_TOKEN=${config.sops.placeholder."cloudflare/api_token"}
   '';
 
   security.acme = {
@@ -148,12 +126,12 @@
     certs."upload.andybolton.sh" = {
       dnsProvider = "cloudflare";
       group = "nginx";
-      environmentFile = config.sops.templates."acme.env".path;
+      environmentFile = config.sops.templates."acme/.env".path;
     };
     certs."mesh.andybolton.sh" = {
       dnsProvider = "cloudflare";
       group = "nginx";
-      environmentFile = config.sops.templates."acme.env".path;
+      environmentFile = config.sops.templates."acme/.env".path;
     };
   };
 

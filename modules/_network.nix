@@ -24,7 +24,7 @@ in
       };
 
       subnet = lib.mkOption {
-        type = raw;
+        type = raw; # _ipv4.nix
       };
 
       host = lib.mkOption {
@@ -32,18 +32,11 @@ in
         description = "Host number of this host on the network.";
       };
 
-      address = lib.mkOption {
-        type = str;
+      ip = lib.mkOption {
+        type = raw; # _ipv4.nix
         description = "Address of this host on the network.";
         readOnly = true;
         default = config.subnet.nthHost config.host;
-      };
-
-      interfaceAddress = lib.mkOption {
-        type = str;
-        description = "Address of this host on the network, with the prefix length.";
-        readOnly = true;
-        default = "${config.address}/${toString config.subnet.prefix}";
       };
 
       link = lib.mkOption {
