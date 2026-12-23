@@ -9,9 +9,12 @@
 ;; Sync clipboard between OS and Neovim.
 (set vim.o.clipboard :unnamedplus)
 
-;; Over SSH, lemonade reaches the local clipboard through the RemoteForward on 2489.
+;; Over SSH, lemonade reaches the local clipboard through the RemoteForward on 2490.
 (when (or (os.getenv :SSH_TTY) (os.getenv :SSH_CONNECTION))
-  (set vim.g.clipboard :lemonade))
+  (let [lemonade (fn [cmd] [:lemonade :--port=2490 cmd])]
+    (set vim.g.clipboard {:name :lemonade
+                          :copy {:+ (lemonade :copy) :* (lemonade :copy)}
+                          :paste {:+ (lemonade :paste) :* (lemonade :paste)}})))
 
 ;; Open file:// URIs in this nvim instead of xdg-open.
 (let [system-open vim.ui.open]

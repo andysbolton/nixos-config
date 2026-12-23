@@ -221,6 +221,8 @@ in
     plugins = [ pkgs.tmuxPlugins.yank ];
     extraConfig = ''
       set -as terminal-features ",*:RGB"
+      # Skip the alternate screen so output from before tmux stays in the terminal's scrollback.
+      set -ga terminal-overrides ",*:smcup@:rmcup@"
       set -g copy-mode-match-style 'bg=yellow,fg=black'
       set -g copy-mode-current-match-style 'bg=red,fg=white'
 

@@ -40,8 +40,8 @@ in
         enable_transience
 
 
-        if not set -q TMUX and set -q SSH_CONNECTION
-          tmux new-session -A -D -s main
+        if not set -q TMUX; and set -q SSH_CONNECTION
+            exec tmux new-session -A -D -s main
         end
       '';
 

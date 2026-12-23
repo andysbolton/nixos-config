@@ -20,7 +20,15 @@
           };
           Service = {
             ExecStart = lib.escapeShellArgs ([ (lib.getExe pkgs.lemonade) ] ++ serverArgs);
-            Environment = [ "PATH=${lib.makeBinPath [ pkgs.wl-clipboard ]}" ];
+            # wl-copy runs cat.
+            Environment = [
+              "PATH=${
+                lib.makeBinPath [
+                  pkgs.coreutils
+                  pkgs.wl-clipboard
+                ]
+              }"
+            ];
             Restart = "on-failure";
           };
           Install.WantedBy = [ "graphical-session.target" ];
@@ -32,6 +40,8 @@
           enable = true;
           config = {
             ProgramArguments = [ (lib.getExe pkgs.lemonade) ] ++ serverArgs;
+            # pbcopy/pbpaste default to MacRoman without a UTF-8 locale (none under launchd).
+            EnvironmentVariables.LC_CTYPE = "UTF-8";
             KeepAlive = true;
             RunAtLoad = true;
           };
