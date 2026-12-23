@@ -38,6 +38,11 @@ in
 
         starship init fish | source
         enable_transience
+
+
+        if not set -q TMUX and set -q SSH_CONNECTION
+          tmux new-session -A -D -s main
+        end
       '';
 
     plugins = [
