@@ -9,14 +9,9 @@
 ;; Sync clipboard between OS and Neovim.
 (set vim.o.clipboard :unnamedplus)
 
-;; Wezterm can't do OSC 52 reads, so override paste to return unnamed register.
+;; Over SSH, lemonade reaches the local clipboard through the RemoteForward on 2489.
 (when (or (os.getenv :SSH_TTY) (os.getenv :SSH_CONNECTION))
-  (let [osc52 (require :vim.ui.clipboard.osc52)
-        paste (fn []
-                [(vim.fn.split (vim.fn.getreg "") "\n") (vim.fn.getregtype "")])]
-    (set vim.g.clipboard {:name "OSC 52"
-                          :copy {:+ (osc52.copy "+") :* (osc52.copy "*")}
-                          :paste {:+ paste :* paste}})))
+  (set vim.g.clipboard :lemonade))
 
 ;; Open file:// URIs in this nvim instead of xdg-open.
 (let [system-open vim.ui.open]

@@ -22,6 +22,7 @@ in
     ./modules/syncthing.nix
     ./options/shared.nix
     inputs.self.modules.homeManager.fleet-ssh
+    inputs.self.modules.homeManager.lemonade
     inputs.self.modules.homeManager.opnix
     inputs.self.modules.homeManager.remote-access
     inputs.self.modules.homeManager.sops-config

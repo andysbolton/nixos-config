@@ -5,13 +5,7 @@ vim.wo.relativenumber = true
 vim.o.mouse = "a"
 vim.o.clipboard = "unnamedplus"
 if (os.getenv("SSH_TTY") or os.getenv("SSH_CONNECTION")) then
-  local osc52 = require("vim.ui.clipboard.osc52")
-  local paste
-  local function _1_()
-    return {vim.fn.split(vim.fn.getreg(""), "\n"), vim.fn.getregtype("")}
-  end
-  paste = _1_
-  vim.g.clipboard = {name = "OSC 52", copy = {["+"] = osc52.copy("+"), ["*"] = osc52.copy("*")}, paste = {["+"] = paste, ["*"] = paste}}
+  vim.g.clipboard = "lemonade"
 else
 end
 do

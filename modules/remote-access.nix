@@ -62,12 +62,19 @@ in
             }
             // host
           );
+          lemonadeForward = {
+            RemoteForward = {
+              bind.port = 2489;
+              host.address = "127.0.0.1";
+              host.port = 2489;
+            };
+          };
           hosts =
             {
-              main = { };
-              portable = { };
-              luggable = { };
-              work = {
+              main = lemonadeForward;
+              portable = lemonadeForward;
+              luggable = lemonadeForward;
+              work = lemonadeForward // {
                 user = "andybolton";
               };
               jetkvm = {
