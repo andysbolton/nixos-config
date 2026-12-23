@@ -32,6 +32,9 @@ config.colors = {
 	cursor_fg = "black",
 }
 
+config.send_composed_key_when_left_alt_is_pressed = false
+config.send_composed_key_when_right_alt_is_pressed = false
+
 -- `theme` is a global set by the Nix-generated wezterm.lua; nil when loaded on its own.
 if theme then
 	-- The active tab is a lighter neutral (selection background); the rest of the bar sits one step darker.

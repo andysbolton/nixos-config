@@ -14,8 +14,10 @@ return {
         "<leader>aw",
         function()
           if vim.uv.cwd() == require("workspaces.core").root() then
-            vim.cmd "Telescope workspaces"
-            return vim.notify("workspaces: pick a workspace — claude does not run in the root", vim.log.levels.WARN)
+            return vim.notify(
+              "workspaces: open one from the launcher (workspaces) — claude does not run in the root",
+              vim.log.levels.WARN
+            )
           end
           require("codecompanion").toggle_cli()
         end,

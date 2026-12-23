@@ -91,6 +91,7 @@ in
     scripts.ask-claude
     scripts.mac-launcher
     scripts.search-nix-pkgs
+    scripts.sw-workspaces
     scripts.yabai-spaces
   ]
   ++ (with pkgs; [
@@ -103,6 +104,7 @@ in
     clipboard-jh
     desktoppr
     gatherv2
+    google-chrome
     jira-cli-go
     moonlight-qt
     pngpaste
@@ -112,6 +114,7 @@ in
   ]);
 
   programs.claude-code.settings = {
+    advisorModel = "fable";
     skillOverrides.worktree-session = "off";
     claudeMdExcludes = [ "**/infra-orchestrator/.claude/skills/worktree-session/SKILL.md" ];
   };
@@ -132,7 +135,7 @@ in
 
       ## Claude sessions
 
-      Work sessions launch inside a workspace farm, never in the bare `~/smartwyre` root (`<leader>aw` in nvim opens claude in the farm; at the root it opens the workspace picker instead). Sessions and transcripts are bucketed per ticket; auto-memory is shared across all smartwyre work via each farm's generated `.claude/settings.json`.
+      Work sessions launch inside a workspace farm, never in the bare `~/smartwyre` root (`<leader>aw` in nvim opens claude in the farm; workspaces are picked or created with `sw-workspaces`, the "workspaces" entry in the cmd+t launcher). Sessions and transcripts are bucketed per ticket; auto-memory is shared across all smartwyre work via each farm's generated `.claude/settings.json`.
     '';
   };
 
@@ -167,6 +170,19 @@ in
       type = "stdio";
       command = "${pkgs.terraform-mcp-server}/bin/terraform-mcp-server";
       args = [ "stdio" ];
+    };
+
+    playwright = {
+      type = "stdio";
+      command = "npx";
+      args = [
+        "-y"
+        "@playwright/mcp@latest"
+        "--browser"
+        "firefox"
+        "--user-data-dir"
+        "${config.home.homeDirectory}/.cache/playwright-mcp-firefox"
+      ];
     };
   };
 

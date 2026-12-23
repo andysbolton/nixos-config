@@ -245,9 +245,8 @@ in
           sudo launchctl kickstart -k system/org.nixos.yabai-sa
           sleep 2
           launchctl kickstart -k gui/(id -u)/org.nixos.yabai
-          sleep 2
-          launchctl kickstart -k gui/(id -u)/org.nixos.skhd
-          launchctl kickstart -k gui/(id -u)/org.nix-community.home.sketchybar
+          launchctl kickstart gui/(id -u)/org.nixos.skhd
+          launchctl kickstart gui/(id -u)/org.nix-community.home.sketchybar
         '';
       };
 

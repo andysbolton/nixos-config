@@ -45,11 +45,6 @@ return {
         desc = "[S]earch [R]esume",
       },
       {
-        "<leader>sW",
-        function() require("telescope").extensions.workspaces.workspaces() end,
-        desc = "[S]earch [W]orkspaces",
-      },
-      {
         "<leader><leader>",
         function() require("telescope.builtin").buffers() end,
         desc = "Search Buffers",
@@ -133,7 +128,6 @@ return {
       }
 
       require("telescope").load_extension "luasnip"
-      require("telescope").load_extension "workspaces"
 
       -- Enable telescope fzf native, if installed
       pcall(require("telescope").load_extension, "fzf")

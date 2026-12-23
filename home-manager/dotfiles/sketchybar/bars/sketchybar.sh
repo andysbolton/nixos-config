@@ -37,11 +37,17 @@ power_menu_item logout "󰍃" "Log Out" "osascript -e 'tell app \"System Events\
 
 for did in $(yabai -m query --displays 2>/dev/null | jq '.[].index'); do
   local_idx=1
-  for sid in $(yabai -m query --spaces --display "$did" | jq '.[].index'); do
+  while read -r sid fullscreen; do
+    if [ "$fullscreen" = true ]; then
+      icon="⛶"
+    else
+      icon="$local_idx"
+      local_idx=$((local_idx + 1))
+    fi
     space=(
       space="$sid"
       display="$did"
-      icon="$local_idx"
+      icon="$icon"
       "${icon_only[@]}"
       background.color="$HIGHLIGHT"
       background.corner_radius=5
@@ -50,8 +56,7 @@ for did in $(yabai -m query --displays 2>/dev/null | jq '.[].index'); do
       click_script="yabai -m space --focus $sid"
     )
     "$BAR_NAME" --add space space."$sid" left --set space."$sid" "${space[@]}"
-    local_idx=$((local_idx + 1))
-  done
+  done < <(yabai -m query --spaces --display "$did" | jq -r '.[] | "\(.index) \(."is-native-fullscreen")"')
 done
 
 for did in $(yabai -m query --displays | jq '.[].index'); do

@@ -15,7 +15,7 @@ local NO_REMAP = {
 local KEEP_CTRL = { h = 1, m = 1, q = 1 } -- Cmd+H/M/Q hide/minimize/quit on macOS
 local NATIVE_CTRL = { -- apps whose menus bind these to Ctrl
 	["com.gather.GatherV2"] = { a = 1, c = 1, v = 1, x = 1 },
-	["com.microsoft.teams2"] = { a = 1, c = 1, v = 1, x = 1 },
+	["com.microsoft.teams2"] = { a = 1, c = 1, x = 1 },
 }
 
 local HOME, END = k.home, k["end"]
@@ -91,6 +91,15 @@ keyTap = hs.eventtap.new({ t.keyDown, t.keyUp }, function(e)
 		return false
 	end -- everything below is a Ctrl chord
 	local name = k[code]
+	-- Teams' Ctrl+V binding intermittently pastes an empty line; its Edit > Paste menu item does not.
+	if bid == "com.microsoft.teams2" and name == "v" then
+		if e:getType() == t.keyDown then
+			pasteTimer = hs.timer.doAfter(0, function()
+				app:selectMenuItem({ "Edit", "Paste" })
+			end)
+		end
+		return true
+	end
 	if NATIVE_CTRL[bid] and NATIVE_CTRL[bid][name] then
 		return false
 	end
