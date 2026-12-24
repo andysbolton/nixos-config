@@ -22,6 +22,7 @@ in
     ./modules/syncthing.nix
     ./options/shared.nix
     inputs.self.modules.homeManager.fleet-ssh
+    inputs.self.modules.homeManager.lemonade
     inputs.self.modules.homeManager.opnix
     inputs.self.modules.homeManager.remote-access
     inputs.self.modules.homeManager.sops-config
@@ -218,10 +219,17 @@ in
     keyMode = "vi";
     terminal = "tmux-256color";
     plugins = [ pkgs.tmuxPlugins.yank ];
+    prefix = "C-Space";
     extraConfig = ''
       set -as terminal-features ",*:RGB"
+      # Skip the alternate screen so output from before tmux stays in the terminal's scrollback.
+      set -ga terminal-overrides ",*:smcup@:rmcup@"
       set -g copy-mode-match-style 'bg=yellow,fg=black'
       set -g copy-mode-current-match-style 'bg=red,fg=white'
+
+      set -s extended-keys on
+      set -as terminal-features ',*:extkeys'
+      set -g focus-events on
 
       set -g set-clipboard on
       bind -T copy-mode-vi v send -X begin-selection

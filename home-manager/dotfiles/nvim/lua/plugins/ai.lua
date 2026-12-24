@@ -156,8 +156,10 @@ return {
             agent = "claude_code",
             agents = {
               claude_code = {
-                cmd = "claude",
-                args = {},
+                -- Hide tmux: claude's tmux-wrapped OSC 52 prints as text in nvim's
+                -- terminal (anthropics/claude-code#109200).
+                cmd = "env",
+                args = { "-u", "TMUX", "claude" },
                 description = "Claude Code CLI",
                 provider = "terminal",
               },

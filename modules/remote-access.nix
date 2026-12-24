@@ -62,12 +62,20 @@ in
             }
             // host
           );
+          lemonadeForward = {
+            # 2490 on the remote side: the remote's own lemonade server holds 2489.
+            RemoteForward = {
+              bind.port = 2490;
+              host.address = "127.0.0.1";
+              host.port = 2489;
+            };
+          };
           hosts =
             {
-              main = { };
-              portable = { };
-              luggable = { };
-              work = {
+              main = lemonadeForward;
+              portable = lemonadeForward;
+              luggable = lemonadeForward;
+              work = lemonadeForward // {
                 user = "andybolton";
               };
               jetkvm = {
