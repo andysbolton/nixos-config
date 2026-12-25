@@ -20,6 +20,10 @@ return {
   ft = { "nix" },
   ls = {
     name = "nixd",
+    flags = {
+      -- getting weird bugs with nixd detatching going to try this
+      allow_incremental_sync = false,
+    },
     settings = {
       nixd = {
         nixpkgs = {

@@ -25,7 +25,6 @@ in
     inputs.self.modules.homeManager.lemonade
     inputs.self.modules.homeManager.opnix
     inputs.self.modules.homeManager.remote-access
-    inputs.self.modules.homeManager.sops-config
   ];
 
   home.stateVersion = "25.05";
@@ -150,6 +149,8 @@ in
 
   programs.direnv = {
     enable = true;
+    config.global.hide_env_diff = true;
+    enableFishIntegration = true;
     nix-direnv.enable = true;
   };
   programs.neovim = {
@@ -239,6 +240,29 @@ in
       bind j select-pane -D
       bind k select-pane -U
       bind l select-pane -R
+
+      unbind %
+      unbind '"'
+
+      bind H split-window -h -c "#{pane_current_path}"
+      bind V split-window -v -c "#{pane_current_path}"
+
+
+      ##### smart-splits #####
+      bind -n C-h if -F '#{@pane-is-vim}' { send-keys C-h } { if -F '#{pane_at_left}'   { split-window -hb -c "#{pane_current_path}" } { select-pane -L } }
+      bind -n C-j if -F '#{@pane-is-vim}' { send-keys C-j } { if -F '#{pane_at_bottom}' { split-window -v  -c "#{pane_current_path}" } { select-pane -D } }
+      bind -n C-k if -F '#{@pane-is-vim}' { send-keys C-k } { if -F '#{pane_at_top}'    { split-window -vb -c "#{pane_current_path}" } { select-pane -U } }
+      bind -n C-l if -F '#{@pane-is-vim}' { send-keys C-l } { if -F '#{pane_at_right}'  { split-window -h  -c "#{pane_current_path}" } { select-pane -R } }
+
+      bind -n M-h if -F '#{@pane-is-vim}' { send-keys M-h } { resize-pane -L 3 }
+      bind -n M-j if -F '#{@pane-is-vim}' { send-keys M-j } { resize-pane -D 3 }
+      bind -n M-k if -F '#{@pane-is-vim}' { send-keys M-k } { resize-pane -U 3 }
+      bind -n M-l if -F '#{@pane-is-vim}' { send-keys M-l } { resize-pane -R 3 }
+
+      bind -T copy-mode-vi C-h if -F '#{pane_at_left}'   ''' 'select-pane -L'
+      bind -T copy-mode-vi C-j if -F '#{pane_at_bottom}' ''' 'select-pane -D'
+      bind -T copy-mode-vi C-k if -F '#{pane_at_top}'    ''' 'select-pane -U'
+      bind -T copy-mode-vi C-l if -F '#{pane_at_right}'  ''' 'select-pane -R'
     '';
   };
 

@@ -15,3 +15,5 @@ home-manager/work.toml
 infra/config.tf.json
 infra/.terraform/
 infra/*.tfstate.backup
+
+.direnv

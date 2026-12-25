@@ -117,23 +117,5 @@
         "x86_64-linux"
         "aarch64-darwin"
       ];
-
-      flake = {
-        nixosConfigurations.jetkvm-kiosk-aarch64 = nixpkgs.lib.nixosSystem {
-          system = "aarch64-linux";
-          modules = [ ./hosts/jetkvm-kiosk.nix ];
-        };
-
-        nixosConfigurations.jetkvm-kiosk-x86_64 = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          modules = [ ./hosts/jetkvm-kiosk.nix ];
-        };
-
-        nixosConfigurations.netboot = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          specialArgs = { inherit inputs; };
-          modules = [ ./hosts/netboot.nix ];
-        };
-      };
     };
 }

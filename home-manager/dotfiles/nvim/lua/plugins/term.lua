@@ -20,6 +20,10 @@ return {
           width = 500,
           height = 500,
         },
+
+        -- highlights = {
+        --   Normal = { guifg = string.format("#%06x", vim.api.nvim_get_hl(0, { name = "Normal" }).fg) },
+        -- },
       }
 
       -- Exit terminal mode with <Esc>

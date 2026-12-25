@@ -1,8 +1,7 @@
-{ lib, config, ... }:
-
+{ lib, inputs, ... }:
 let
   peers = import ./_peers.nix { inherit lib; };
-  ports = lib.attrValues config.forwarding;
+  ports = (inputs.self.lib.data "exposed").direct;
 in
 {
   flake.modules.nixos.wireguard = { config, ... }: {
@@ -58,9 +57,7 @@ in
         })
 
         (lib.mkIf (!thisIsHub) {
-          systemd.network.config.routeTables = {
-            relay = 100;
-          };
+          systemd.network.config.routeTables.relay = 100;
 
           systemd.network.networks."40-wg0".routingPolicyRules = [
             {
@@ -70,7 +67,8 @@ in
             }
           ];
 
-          networking.firewall.interfaces.wg0.allowedTCPPorts = ports;
+          networking.firewall.interfaces.wg0.allowedTCPPorts =
+            ports |> lib.mapAttrsToList (_: { port, ... }: port);
 
           networking.wireguard.interfaces.wg0 = {
             table = "relay";

@@ -6,6 +6,7 @@
 }:
 let
   terraformPath = config.sops.terraformPath;
+  tailnet = (inputs.self.lib.data "internet").tailnet;
 in
 {
   imports = [ inputs.terranix.flakeModule ];
@@ -27,6 +28,7 @@ in
                 required_providers = {
                   cloudflare.source = "cloudflare/cloudflare";
                   digitalocean.source = "digitalocean/digitalocean";
+                  tailscale.source = "tailscale/tailscale";
                 };
 
                 # In JSON, these encryption references must be bare strings, not "${...}".
@@ -42,6 +44,10 @@ in
                     enforced = true;
                   };
                 };
+              };
+
+              provider.tailscale = {
+                inherit tailnet;
               };
             }
           ];

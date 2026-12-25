@@ -77,11 +77,6 @@
     powerOnBoot = true;
   };
 
-  # hardware.graphics = {
-  #   enable = true;
-  #   extraPackages = with pkgs; [ intel-media-driver ];
-  # };
-
   nix = {
     settings = {
       max-jobs = 3;

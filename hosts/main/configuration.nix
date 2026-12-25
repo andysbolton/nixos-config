@@ -1,32 +1,35 @@
 {
   config,
-  pkgs,
   inputs,
+  lib,
+  pkgs,
   ...
 }:
+let
+  exposed = inputs.self.lib.data "exposed";
+in
 {
   imports = [
     ./hardware-configuration.nix
     ./disko.nix
-    ../../modules/_theme.nix
-    ../../modules/_optnix.nix
-    ../../modules/_desktop.nix
-    ../../modules/_nvidia4070.nix
     ../../modules/_arrs.nix
-    ../../modules/_recyclarr.nix
-    ../../modules/_tailnet-bridge.nix
-    ../../modules/_torrenting.nix
-    ../../modules/_steam.nix
-    ../../modules/_vpn.nix
-    ../../modules/_monitoring
-    ../../modules/_uplink-shaping.nix
     ../../modules/_claude-mem-sync
-    # inputs.self.modules.nixos.dyndns
+    ../../modules/_desktop.nix
+    ../../modules/_monitoring
+    ../../modules/_nvidia4070.nix
+    ../../modules/_optnix.nix
+    ../../modules/_recyclarr.nix
+    ../../modules/_steam.nix
+    ../../modules/_tailnet-bridge.nix
+    ../../modules/_theme.nix
+    ../../modules/_torrenting.nix
+    ../../modules/_uplink-shaping.nix
+    ../../modules/_vpn.nix
     inputs.self.modules.nixos.filebrowser-quantum
     inputs.self.modules.nixos.opnix
+    inputs.self.modules.nixos.pxe
     inputs.self.modules.nixos.sops
     inputs.self.modules.nixos.wireguard
-    # inputs.wayland-pipewire-idle-inhibit.nixosModules.default
   ];
 
   boot = {
@@ -35,9 +38,10 @@
     kernelParams = [ "acpi_enforce_resources=lax" ];
     kernel.sysctl = {
       "net.core.default_qdisc" = "fq";
-      "net.ipv4.tcp_congestion_control" = "bbr";
-      "net.ipv4.conf.all.arp_ignore" = 1;
       "net.ipv4.conf.all.arp_announce" = 2;
+      "net.ipv4.conf.all.arp_ignore" = 1;
+      "net.ipv4.ip_nonlocal_bind" = 1;
+      "net.ipv4.tcp_congestion_control" = "bbr";
     };
   };
 
@@ -57,7 +61,15 @@
     interfaces.enp12s0.wakeOnLan.enable = true;
   };
 
-  systemd.network.config.routeTables.relay = 100;
+  networking.nftables.tables.wg0-no-forward = {
+    family = "inet";
+    content = ''
+      chain forward {
+        type filter hook forward priority filter; policy accept;
+        iifname "wg0" drop
+      }
+    '';
+  };
 
   users.users.andy.extraGroups = [
     "docker"
@@ -123,37 +135,69 @@
   security.acme = {
     acceptTerms = true;
     defaults.email = "andy.s.bolton@gmail.com";
-    certs."upload.andybolton.sh" = {
-      dnsProvider = "cloudflare";
-      group = "nginx";
-      environmentFile = config.sops.templates."acme/.env".path;
-    };
-    certs."mesh.andybolton.sh" = {
-      dnsProvider = "cloudflare";
-      group = "nginx";
-      environmentFile = config.sops.templates."acme/.env".path;
-    };
+    certs =
+      exposed.proxied
+      |> lib.mapAttrs' (
+        service:
+        { sub, ... }:
+        lib.nameValuePair "${sub}.andybolton.sh" {
+          dnsProvider = "cloudflare";
+          group = "nginx";
+          environmentFile = config.sops.templates."acme/.env".path;
+        }
+      );
   };
 
   services.nginx = {
     enable = true;
     recommendedProxySettings = true;
     recommendedTlsSettings = true;
-    virtualHosts = {
-      "upload.andybolton.sh" = {
-        useACMEHost = "upload.andybolton.sh";
-        forceSSL = true;
-        locations."/".proxyPass = "http://127.0.0.1:8772";
-      };
-      "mesh.andybolton.sh" = {
-        useACMEHost = "mesh.andybolton.sh";
-        forceSSL = true;
-        locations."/" = {
-          proxyPass = "https://127.0.0.1:1025";
-          proxyWebsockets = true;
+    virtualHosts =
+      (
+        exposed.proxied
+        |> lib.mapAttrs' (
+          service:
+          {
+            sub,
+            port,
+            public,
+          }:
+          let
+            url = "${sub}.andybolton.sh";
+          in
+          (lib.nameValuePair url {
+            listenAddresses = [
+              "100.69.169.2"
+            ]
+            ++ lib.optional public "10.1.1.2";
+            useACMEHost = url;
+            forceSSL = true;
+            locations."/" = {
+              proxyPass = "http://127.0.0.1:${toString port}";
+              proxyWebsockets = true;
+            };
+          })
+        )
+      )
+      // {
+        "_" = {
+          default = true;
+          rejectSSL = true;
+          listenAddresses = [
+            "100.69.169.2"
+            "10.1.1.2"
+          ];
+          root = pkgs.writeTextDir "404.html" ''
+            <!doctype html>
+            <title>404</title>
+            <h1>not found :3</h1>
+          '';
+          extraConfig = ''
+            error_page 404 /404.html;
+          '';
+          locations."/".return = "404";
         };
       };
-    };
   };
   users.users.nginx.extraGroups = [ "acme" ];
 
@@ -180,18 +224,31 @@
 
   services.filebrowser-quantum.addToGroup = [ "andy" ];
 
-  services.meshcentral = {
-    enable = true;
-    settings.settings = {
-      cert = "mps.andybolton.sh";
-      mpsAliasHost = "mps.andybolton.sh";
+  services.meshcentral =
+    let
+      mesh = exposed.proxied.meshcentral;
+      meshUrl = "${mesh.sub}.andybolton.sh";
+    in
+    {
+      enable = true;
+      settings.settings = {
+        cert = meshUrl;
+        exactPorts = true;
+        mpsAliasHost = "mps.andybolton.sh";
+        port = mesh.port;
+        redirPort = 0;
+        portBind = "127.0.0.1";
+        tlsOffload = "127.0.0.1";
+      };
+      settings.domains."" = {
+        allowedOrigin = [
+          meshUrl
+        ];
+        certUrl = "https://${meshUrl}";
+        newAccounts = false;
+        passwordRequirements.force2factor = true;
+      };
     };
-    settings.domains."".allowedOrigin = [
-      "main"
-      "localhost"
-      "mesh.andybolton.sh"
-    ];
-  };
 
   services.printing.enable = true;
   # Arkscan/Zebra usually works with standard CUPS drivers,
@@ -202,39 +259,12 @@
     ShowStatus = "Yes";
   };
 
-  # services.wayland-pipewire-idle-inhibit = {
-  #   enable = true;
-  #   systemdTarget = "river-session.target";
-  #   settings = {
-  #     verbosity = "INFO";
-  #     media_minimum_duration = 10;
-  #     idle_inhibitor = "wayland";
-  #     sink_whitelist = [ ];
-  #     node_blacklist = [ ];
-  #   };
-  # };
+  pxe = {
+    enable = true;
+    port = 8000;
+    firewallInterfaces = [ "enp12s0" ];
+    system = inputs.self.nixosConfigurations.netboot.config;
+  };
 
-  # Copy the NixOS configuration file and link it from the resulting system
-  # (/run/current-system/configuration.nix). This is useful in case you
-  # accidentally delete configuration.nix.
-  # system.copySystemConfiguration = true;
-
-  # This option defines the first version of NixOS you have installed on this particular machine,
-  # and is used to maintain compatibility with application data (e.g. databases) created on older NixOS versions.
-  #
-  # Most users should NEVER change this value after the initial install, for any reason,
-  # even if you've upgraded your system to a new NixOS release.
-  #
-  # This value does NOT affect the Nixpkgs version your packages and OS are pulled from,
-  # so changing it will NOT upgrade your system - see https://nixos.org/manual/nixos/stable/#sec-upgrading for how
-  # to actually do that.
-  #
-  # This value being lower than the current NixOS release does NOT mean your system is
-  # out of date, out of support, or vulnerable.
-  #
-  # Do NOT change this value unless you have manually inspected all the changes it would make to your configuration,
-  # and migrated your data accordingly.
-  #
-  # For more information, see `man configuration.nix` or https://nixos.org/manual/nixos/stable/options#opt-system.stateVersion .
-  system.stateVersion = "24.11"; # Did you read the comment?
+  system.stateVersion = "24.11"; # TODO: change me (jk)
 }

@@ -201,8 +201,10 @@ in
   };
 
   pxe = {
+    enable = false;
     firewallInterfaces = [ trunk ];
-    wipe = true;
+    kernelParams = [ "fleet.wipe" ];
+    system = inputs.self.nixosConfigurations.fleet-netboot.config;
   };
 
   services.pixiecore = {

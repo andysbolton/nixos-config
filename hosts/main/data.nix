@@ -1,0 +1,3 @@
+{
+  sharedSecrets = true;
+}

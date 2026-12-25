@@ -101,3 +101,5 @@
 (set vim.fileformats :unix)
 
 (set vim.o.showmode false)
+
+(set vim.o.laststatus 3)

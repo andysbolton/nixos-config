@@ -71,6 +71,8 @@
                 User = "filebrowser";
                 Group = "filebrowser";
                 Restart = "on-failure";
+                IPAddressDeny = "any";
+                IPAddressAllow = "localhost";
               };
             };
         };

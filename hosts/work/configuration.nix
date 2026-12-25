@@ -206,9 +206,6 @@ in
               )
               |> lib.concatStringsSep "\n\n"
             }
-
-            # jump to the jetkvm-kiosk native-fullscreen space (there's only ever one)
-            cmd + alt - j : set i (yabai -m query --spaces | jq -r 'map(select(."is-native-fullscreen"))[0].index // empty'); test -n "$i"; and yabai -m space --focus "$i"
           '';
       };
 

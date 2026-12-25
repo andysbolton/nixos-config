@@ -2,7 +2,6 @@
   config,
   inputs,
   lib,
-  modulesPath,
   pkgs,
   ...
 }:
@@ -30,15 +29,14 @@ let
 in
 {
   imports = [
-    "${modulesPath}/installer/netboot/netboot-minimal.nix"
-    inputs.self.modules.nixos.me
+    ./base.nix
     inputs.self.modules.nixos.fleet
     inputs.self.modules.nixos.host-cert
   ];
 
-  users.users.root.openssh.authorizedKeys.keyFiles = [ ../keys/andy-ed25519.pub ];
-
-  boot.supportedFilesystems.zfs = lib.mkForce false;
+  environment.systemPackages = [
+    fleetWhoami
+  ];
 
   environment.etc."fleet/nodes.json".text =
     config.fleet.nodes
@@ -57,10 +55,6 @@ in
       }
     )
     |> builtins.toJSON;
-
-  environment.systemPackages = [
-    fleetWhoami
-  ];
 
   systemd = {
     paths.installer = {
@@ -115,6 +109,4 @@ in
   };
 
   netboot.squashfsCompression = "zstd -Xcompression-level 3";
-
-  system.stateVersion = "26.05";
 }

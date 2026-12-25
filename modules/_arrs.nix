@@ -1,30 +1,27 @@
 {
-  lib,
   config,
+  inputs,
+  lib,
   ...
 }:
 let
   modules = config.modules;
 
-  arrs = {
-    bazarr = {
-      port = 6767;
-    };
-    prowlarr = {
-      port = 9696;
-    };
-    radarr = {
-      port = 7878;
-    };
-    sonarr = {
-      port = 8989;
-    };
-  };
+  arrs = (inputs.self.lib.data "arrs");
 
   mkArrConfig =
     name: arrCfg:
     lib.mkIf (modules.vpn.enable && modules.arrs.${name}.enable) {
-      services.${name}.enable = true;
+      services.${name} = {
+        enable = true;
+        settings = {
+          # bazarr
+          general.ip = "127.0.0.1";
+          # *arrs
+          server.bindaddress = "127.0.0.1";
+        };
+      };
+
       systemd.services.${name} = {
         after = [
           "netns@${modules.vpn.netns}.service"

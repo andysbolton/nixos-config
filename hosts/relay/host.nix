@@ -1,13 +1,13 @@
 { config, inputs, ... }:
 {
   flake.nixosConfigurations.relay = inputs.nixpkgs.lib.nixosSystem {
+    specialArgs = { inherit inputs; };
     modules = [
-      inputs.disko.nixosModules.disko
+      ./configuration.nix
       config.flake.modules.nixos.base
-      config.flake.modules.nixos.forwarding
       config.flake.modules.nixos.sops
       config.flake.modules.nixos.wireguard
-      ./configuration.nix
+      inputs.disko.nixosModules.disko
     ];
   };
 
@@ -16,7 +16,7 @@
     let
       region = "sfo3";
       flake = "\${abspath(\"\${path.root}/..\")}";
-
+      exposed = (inputs.self.lib.data "exposed");
       extraFilesScript = pkgs.writeShellApplication {
         name = "copy-host-ssh";
         runtimeInputs = [ pkgs.sops ];
@@ -64,9 +64,36 @@
                 };
               }
               (
-                config.forwarding
+                exposed.proxied
                 |> lib.mapAttrs (
-                  name: port: {
+                  name:
+                  { sub, public, ... }:
+                  {
+                    name = "${sub}.andybolton.sh";
+                    zone_id = "\${data.cloudflare_zone.zone.zone_id}";
+                    ttl = 1;
+                    type = "CNAME";
+                    content = "\${cloudflare_dns_record.relay.name}";
+                  }
+                  // (
+                    if public then
+                      {
+                        type = "CNAME";
+                        content = "\${cloudflare_dns_record.relay.name}";
+                      }
+                    else
+                      {
+                        type = "A";
+                        content = "\${data.tailscale_device.main.addresses[0]}";
+                      }
+                  )
+                )
+              )
+              (
+                exposed.direct
+                |> lib.filterAttrs (_: value: value.sub)
+                |> lib.mapAttrs (
+                  name: _: {
                     name = "${name}.andybolton.sh";
                     zone_id = "\${data.cloudflare_zone.zone.zone_id}";
                     ttl = 1;

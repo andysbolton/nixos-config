@@ -72,4 +72,5 @@ vim.opt.display:append("truncate")
 vim.o.mousemoveevent = true
 vim.fileformats = "unix"
 vim.o.showmode = false
+vim.o.laststatus = 3
 return nil

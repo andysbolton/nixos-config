@@ -95,10 +95,6 @@ in
     scripts.yabai-spaces
   ]
   ++ (with pkgs; [
-    (pkgs.callPackage ../pkgs/jetkvm-kiosk.nix {
-      inherit (config) repoPath;
-      vmDir = "${config.home.homeDirectory}/vms";
-    })
     _1password-cli
     _1password-gui
     clipboard-jh

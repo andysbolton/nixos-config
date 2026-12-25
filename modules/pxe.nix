@@ -1,47 +1,61 @@
 {
-  inputs,
-  ...
-}:
-let
-  netbootConfig = inputs.self.nixosConfigurations.netboot.config;
-  netbootBuild = netbootConfig.system.build;
-in
-{
   flake.modules.nixos.pxe = { config, lib, ... }: {
-    options.pxe.firewallInterfaces = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [ ];
-      description = "Interfaces for which to open firewall ports.";
-    };
+    options.pxe = {
+      enable = lib.mkEnableOption "PXE";
 
-    options.pxe.wipe = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-      description = "Whether to wipe the disks and install the OS.";
-    };
-
-    config = {
-      services.pixiecore = {
-        enable = true;
-        openFirewall = false;
-        kernel = "${netbootBuild.kernel}/bzImage";
-        cmdLine = "init=${netbootBuild.toplevel}/init ${toString netbootConfig.boot.kernelParams}${
-          if config.pxe.wipe then " fleet.wipe" else ""
-        }";
-        initrd = "${netbootBuild.netbootRamdisk}/initrd";
+      port = lib.mkOption {
+        type = lib.types.port;
+        default = 80;
       };
 
-      networking.firewall.interfaces = lib.genAttrs config.pxe.firewallInterfaces (i: {
-        allowedTCPPorts = [
-          config.services.pixiecore.port
-          config.services.pixiecore.statusPort
-        ];
-        allowedUDPPorts = [
-          67
-          69
-          4011
-        ];
-      });
+      firewallInterfaces = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        description = "Interfaces for which to open firewall ports.";
+        default = [ ];
+      };
+
+      kernelParams = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        description = "Additional Linux kernel params.";
+        default = [ ];
+      };
+
+      system = lib.mkOption {
+        type = lib.types.raw;
+        description = "Evaluated NixOS config to serve over PXE.";
+      };
     };
+
+    config =
+      let
+        netboot = config.pxe.system;
+        build = netboot.system.build;
+      in
+      {
+        services.pixiecore = {
+          enable = config.pxe.enable;
+          port = config.pxe.port;
+          statusPort = config.pxe.port;
+          openFirewall = false; # open it ourselves below so we can specify the interface
+          kernel = "${build.kernel}/bzImage";
+          cmdLine = "init=${build.toplevel}/init ${
+            toString (netboot.boot.kernelParams ++ config.pxe.kernelParams)
+          }";
+          initrd = "${build.netbootRamdisk}/initrd";
+        };
+
+        networking.firewall.interfaces = lib.mkIf config.pxe.enable (
+          lib.genAttrs config.pxe.firewallInterfaces (i: {
+            allowedTCPPorts = [
+              config.pxe.port
+            ];
+            allowedUDPPorts = [
+              67
+              69
+              4011
+            ];
+          })
+        );
+      };
   };
 }
