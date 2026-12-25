@@ -47,6 +47,15 @@
         ssid = "LDWP_5G";
         pskSecret = "dougie";
       }
+      # gl (router)
+      {
+        ssid = "GL-MT3000-4f3-5G";
+        pskSecret = "gl";
+      }
+      {
+        ssid = "Fruita5663";
+        pskSecret = "wrig";
+      }
     ];
   };
 
