@@ -183,11 +183,13 @@ in
             cmd - t : open -na WezTerm --args \
               --config "enable_tab_bar=false" \
               --config "window_decorations='RESIZE'" \
+              --config "automatically_reload_config=false" \
               start -- '${scripts.mac-launcher}/bin/mac-launcher' &
 
             cmd - n : open -na WezTerm --args \
               --config "enable_tab_bar=false" \
               --config "window_decorations='RESIZE'" \
+              --config "automatically_reload_config=false" \
               start -- '${scripts.search-nix-pkgs}/bin/search-nix-pkgs' &
 
             cmd + ctrl - a : open -na WezTerm -- '${scripts.ask-claude}/bin/ask-claude' &
@@ -221,9 +223,9 @@ in
 
             # Clean up any extra spaces
             for display in $(yabai -m query --displays | jq '.[].index'); do
-              space_count="$(yabai -m query --spaces --display "$display" | jq '. | length')"
+              space_count="$(yabai -m query --spaces --display "$display" | jq '[.[] | select(."is-native-fullscreen" == false)] | length')"
               while [ "$space_count" -gt "$spaces_per_display" ]; do
-                last_space="$(yabai -m query --spaces --display "$display" | jq '.[-1].index')"
+                last_space="$(yabai -m query --spaces --display "$display" | jq 'map(select(."is-native-fullscreen" == false))[-1].index')"
                 yabai -m space --destroy "$last_space"
                 space_count="$((space_count - 1))"
               done
@@ -247,6 +249,21 @@ in
               )
               |> lib.concatStringsSep "\n"
             }
+          '';
+          # One wake fires several display events at once; collapse them into one serialized reload.
+          onDisplayChange = pkgs.writeShellScript "on-display-change" ''
+            token_file=/tmp/yabai-display-change.token
+            token="$$.$RANDOM"
+            echo "$token" >"$token_file"
+            sleep 2
+            [ "$(cat "$token_file" 2>/dev/null)" = "$token" ] || exit 0
+
+            exec /usr/bin/lockf -k /tmp/yabai-display-change.lock /bin/sh -c '
+              ${ensureDisplays}
+              ${sketchybar} --reload
+              ${sketchybar_bottom} --reload
+              yabai -m rule --apply
+            '
           '';
         in
         {
@@ -283,7 +300,7 @@ in
                   right_padding 17 \
                   window_gap 17 \
                   layout bsp \
-                  mouse_modifier fn \
+                  mouse_modifier alt \
                   mouse_action1 move \
                   mouse_action2 resize \
                   mouse_drop_action swap
@@ -304,12 +321,11 @@ in
               ${ensureDisplays}
 
               for event in display_added display_removed system_woke; do
-                yabai -m signal --add label="$event" event="$event" action='
-                  ${ensureDisplays}
-                  ${sketchybar} --reload
-                  ${sketchybar_bottom} --reload
-                  yabai -m rule --apply
-                '
+                yabai -m signal --add label="$event" event="$event" action='${onDisplayChange}'
+              done
+
+              for event in space_created space_destroyed; do
+                yabai -m signal --add label="$event" event="$event" action='${sketchybar} --reload'
               done
 
               yabai -m rule --apply

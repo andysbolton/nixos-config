@@ -18,6 +18,7 @@ let
           tag_update: True
           tag_nohardlinks: True
           skip_qb_version_check: True
+          share_limits: True
 
         qbt:
           host: "localhost:${toString qbittorrentWebuiPort}"
@@ -47,12 +48,21 @@ let
             tag: src:Cinemageddon
           other:
             tag: src:public
+
+        share_limits:
+          public:
+            priority: 1
+            include_any_tags:
+              - src:public
+            max_ratio: 1.0
+            cleanup: True
+            max_seeding_time: 180d
       '';
 in
 {
   environment.systemPackages = [ pkgs.qbit-manage ];
 
-  sops.secrets."qbit-manage.env" = { };
+  sops.secrets."qbit-manage/.env" = { };
 
   systemd.services.qbit-manage = {
     after = [ "qbittorrent.service" ];
@@ -60,7 +70,7 @@ in
       Type = "oneshot";
       DynamicUser = true;
       StateDirectory = "qbit-manage";
-      EnvironmentFile = config.sops.secrets."qbit-manage.env".path;
+      EnvironmentFile = config.sops.secrets."qbit-manage/.env".path;
       # qbit_manage rewrites its config and writes logs next to it.
       ExecStartPre = "${pkgs.coreutils}/bin/install -m600 ${qbitManageConfig} %S/qbit-manage/config.yml";
       ExecStart = "${pkgs.qbit-manage}/bin/qbit-manage -cd %S/qbit-manage -r --web-server=False";
@@ -81,15 +91,9 @@ in
       unpackerr = { };
     };
     users = {
-      andy = {
-        extraGroups = [ "media" ];
-      };
-      plex = {
-        extraGroups = [ "media" ];
-      };
-      qbittorrent = {
-        extraGroups = [ "media" ];
-      };
+      andy.extraGroups = [ "media" ];
+      plex.extraGroups = [ "media" ];
+      qbittorrent.extraGroups = [ "media" ];
       unpackerr = {
         extraGroups = [ "media" ];
         group = "unpackerr";
@@ -107,15 +111,17 @@ in
       BitTorrent.Session = {
         QueueingSystemEnabled = true;
         MaxActiveDownloads = 10;
-        MaxActiveUploads = 10;
-        MaxActiveTorrents = 60;
+        MaxActiveUploads = -1;
+        MaxActiveTorrents = -1;
+        MaxUploads = 20;
         IgnoreSlowTorrentsForQueueing = true;
+        IncludeOverheadLimits = false;
         SlowTorrentsDownloadRate = 10; # KiB/s = 0.08192 Mbps
         SlowTorrentsUploadRate = 10; # KiB/s = 0.08192 Mbps
         SlowTorrentsInactivityTimer = 60;
         DefaultSavePath = downloadPath;
-        GlobalDLSpeedLimit = 36621; # KiB/s = 300 Mbps
-        GlobalUPSpeedLimit = 36621; # KiB/s = 300 Mbps
+        GlobalDLSpeedLimit = 73242; # KiB/s = 600 Mbps
+        GlobalUPSpeedLimit = 24416; # KiB/s = 200 Mbps
         ShareLimitAction = "Stop";
       };
 
@@ -150,6 +156,14 @@ in
       "netns@${netns}.service"
       "wg-proton.service"
       "proton-port-forwarding.service"
+    ];
+    bindsTo = [
+      "netns@${netns}.service"
+      "wg-proton.service"
+    ];
+    partOf = [
+      "netns@${netns}.service"
+      "wg-proton.service"
     ];
     serviceConfig =
       let
@@ -191,7 +205,11 @@ in
   systemd.services.plex = {
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
-    serviceConfig.IPAccounting = true;
+    serviceConfig = {
+      IPAccounting = true;
+      # Plex EAE Service ignores the stop signal and would hold the unit until the stop timeout.
+      KillMode = "mixed";
+    };
   };
 
   services.tautulli.enable = true;
@@ -273,7 +291,7 @@ in
     '';
     serviceConfig = {
       DynamicUser = true;
-      EnvironmentFile = config.sops.secrets."qbit-manage.env".path;
+      EnvironmentFile = config.sops.secrets."qbit-manage/.env".path;
       Restart = "on-failure";
     };
   };

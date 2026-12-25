@@ -38,6 +38,11 @@ in
 
         starship init fish | source
         enable_transience
+
+
+        if not set -q TMUX; and set -q SSH_CONNECTION
+            exec tmux new-session -A -D -s main
+        end
       '';
 
     plugins = [
@@ -245,9 +250,8 @@ in
           sudo launchctl kickstart -k system/org.nixos.yabai-sa
           sleep 2
           launchctl kickstart -k gui/(id -u)/org.nixos.yabai
-          sleep 2
-          launchctl kickstart -k gui/(id -u)/org.nixos.skhd
-          launchctl kickstart -k gui/(id -u)/org.nix-community.home.sketchybar
+          launchctl kickstart gui/(id -u)/org.nixos.skhd
+          launchctl kickstart gui/(id -u)/org.nix-community.home.sketchybar
         '';
       };
 

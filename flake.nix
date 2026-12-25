@@ -110,6 +110,7 @@
         flake-parts.flakeModules.modules
         (import-tree ./modules)
         (import-tree.match ".*/host\\.nix" ./hosts)
+        (import-tree.matchNot ".*/.terraform/.*" ./infra)
       ];
 
       systems = [

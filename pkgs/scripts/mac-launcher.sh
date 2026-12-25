@@ -48,6 +48,10 @@ handle_selection() {
 		EOF
 		return
 
+	elif [[ "$choice" == "workspaces" ]]; then
+		echo "sw-workspaces"
+		return
+
 	elif [[ "$choice" == "spaces" ]]; then
 		echo "yabai-spaces"
 		return
@@ -109,10 +113,11 @@ options=$(
 		echo "$apps" |
 			sed 's#/*$##; s#.*/##' |
 			sort -u
-		echo "$bookmarks"
 		echo "$azure_resource_types"
-		echo "tickets"
+		echo "$bookmarks"
 		echo "spaces"
+		echo "tickets"
+		echo "workspaces"
 	}
 )
 

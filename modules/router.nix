@@ -37,7 +37,7 @@ let
           pool = lib.mkOption {
             type = str;
             description = "DHCP pool for this network.";
-            default = "${config.subnet.nthHost 100} - ${config.subnet.nthHost 254}";
+            default = "${(config.subnet.nthHost 100).address} - ${(config.subnet.nthHost 254).address}";
           };
 
           reservations = lib.mkOption {
@@ -119,15 +119,15 @@ in
           |> lib.mapAttrs (
             name:
             {
-              interfaceAddress,
               interface,
+              ip,
               networkConfig,
               ...
             }:
             lib.mkMerge [
               {
                 name = interface;
-                address = lib.mkBefore [ interfaceAddress ];
+                address = lib.mkBefore [ ip.withPrefix ];
                 vlan =
                   vlans
                   |> lib.filterAttrs (_: n: n.link.vlan.parent == interface)
@@ -240,8 +240,8 @@ in
                   |> lib.mapAttrsToList (
                     name:
                     {
-                      address,
                       dhcp,
+                      ip,
                       subnet,
                       timeserver,
                       ...
@@ -276,11 +276,11 @@ in
                       option-data = [
                         {
                           name = "routers";
-                          data = address;
+                          data = ip.address;
                         }
                         {
                           name = "domain-name-servers";
-                          data = address;
+                          data = ip.address;
                         }
                         {
                           name = "domain-search";
@@ -289,7 +289,7 @@ in
                       ]
                       ++ lib.optional timeserver.enable {
                         name = "ntp-servers";
-                        data = address;
+                        data = ip.address;
                       };
                     }
                   );
@@ -321,7 +321,7 @@ in
                   interface = [
                     "127.0.0.1"
                   ]
-                  ++ (dnsNetworks |> lib.mapAttrsToList (_: network: network.address));
+                  ++ (dnsNetworks |> lib.mapAttrsToList (_: network: network.ip.address));
 
                   access-control = [
                     "127.0.0.0/8 allow"

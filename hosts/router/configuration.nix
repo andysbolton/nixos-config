@@ -11,7 +11,7 @@ let
   createNetworks = fleetNetworks.forHost trunk;
   networks = config.router.networks;
   router = config.fleet.router;
-  tftpAddress = networks.management.subnet.nthHost 2;
+  tftpAddress = (networks.management.subnet.nthHost 2).address;
   switchCfg = pkgs.writeTextDir "switch.cfg" ''
     !SG2008
 
@@ -153,7 +153,7 @@ in
           {
             enable = true;
 
-            pool = "${networks.management.subnet.nthHost 150} - ${networks.management.subnet.nthHost 240}";
+            pool = "${(networks.management.subnet.nthHost 150).address} - ${(networks.management.subnet.nthHost 240).address}";
 
             inherit reservations;
           };

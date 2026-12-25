@@ -14,8 +14,10 @@ return {
         "<leader>aw",
         function()
           if vim.uv.cwd() == require("workspaces.core").root() then
-            vim.cmd "Telescope workspaces"
-            return vim.notify("workspaces: pick a workspace — claude does not run in the root", vim.log.levels.WARN)
+            return vim.notify(
+              "workspaces: open one from the launcher (workspaces) — claude does not run in the root",
+              vim.log.levels.WARN
+            )
           end
           require("codecompanion").toggle_cli()
         end,
@@ -154,8 +156,10 @@ return {
             agent = "claude_code",
             agents = {
               claude_code = {
-                cmd = "claude",
-                args = {},
+                -- Hide tmux: claude's tmux-wrapped OSC 52 prints as text in nvim's
+                -- terminal (anthropics/claude-code#109200).
+                cmd = "env",
+                args = { "-u", "TMUX", "claude" },
                 description = "Claude Code CLI",
                 provider = "terminal",
               },

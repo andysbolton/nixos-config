@@ -54,7 +54,7 @@ in
     sqlite
     sshfs
     supercollider-with-plugins
-    swappy # screenshot annotation tool
+    swappy # screenshot annotation too1
     tcpdump
     thunar
     traceroute

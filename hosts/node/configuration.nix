@@ -10,7 +10,7 @@ let
   fleet = config.fleet;
   device = fleet.device;
   trunk = "eno1";
-  vlans = config.node.networks |> lib.filterAttrs (_: network: network.link ? vlan);
+  vlans = fleet.node.networks |> lib.filterAttrs (_: network: network.link ? vlan);
 in
 {
   imports = [
@@ -19,10 +19,10 @@ in
     ./virtualization.nix
     inputs.self.modules.nixos.base
     inputs.self.modules.nixos.fleet
+    inputs.self.modules.nixos.fleet-node
     inputs.self.modules.nixos.fleet-ssh
     inputs.self.modules.nixos.headless
     inputs.self.modules.nixos.host-cert
-    inputs.self.modules.nixos.node
     inputs.self.modules.nixos.tailscale-enroll
     inputs.self.modules.nixos.virtualization
   ];
@@ -31,7 +31,7 @@ in
 
   boot.initrd.systemd.contents."/etc/hostname".enable = false;
 
-  node.networks = fleetNetworks.forHost trunk device.host;
+  fleet.node.networks = fleetNetworks.forHost trunk device.host;
 
   networking = {
     hostName = device.name;
@@ -56,10 +56,10 @@ in
       vlans
       |> lib.mapAttrs (
         _:
-        { interface, interfaceAddress, ... }:
+        { interface, ip, ... }:
         {
           name = interface;
-          address = [ interfaceAddress ];
+          address = [ ip.withPrefix ];
         }
       )
     );

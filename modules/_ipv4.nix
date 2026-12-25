@@ -50,12 +50,14 @@
       network = "${fromInt networkInt}/${toString prefix}";
       networkInt = getNetworkInt size addressInt;
 
+      withPrefix = "${address}/${toString prefix}";
+
       nthHost =
         n:
         if n <= 0 || n >= (size - 1) then
           throw "given host is ${toString n} but prefix is /${toString prefix} (size ${toString size}); host must be greater than 0 and less than ${toString (size - 1)}"
         else
-          fromInt (networkInt + n);
+          parseCidr "${(fromInt (networkInt + n))}/${toString prefix}";
 
       subnet =
         newBits: subnetIndex:

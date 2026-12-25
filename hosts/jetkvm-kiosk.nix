@@ -40,10 +40,7 @@ in
   networking.nameservers = [ "100.100.100.100" ];
   services.resolved.settings.Resolve.Domains = [ "~ts.net" ];
 
-  # dhcpcd intermittently fails to start in this minimal image (boots race:
-  # sometimes full network, sometimes none). networkd is deterministic here.
   networking.useNetworkd = true;
-  networking.useDHCP = true;
   services.qemuGuest.enable = true;
 
   # Debug shell in the host terminal: jetkvm-kiosk -serial mon:stdio
