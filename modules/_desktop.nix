@@ -22,11 +22,15 @@
   };
 
   stylix.targets.plymouth.colors.enable = true;
+
   stylix.targets.limine.enable = true;
+
   boot.loader.limine.style.wallpapers = [ config.theme.wallpaper ];
+
   services.pipewire = {
     enable = true;
     pulse.enable = true;
+    jack.enable = true;
   };
 
   security.rtkit.enable = true;
