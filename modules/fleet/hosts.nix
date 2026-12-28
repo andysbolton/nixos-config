@@ -8,11 +8,11 @@ let
   deploy-rs = inputs.deploy-rs;
 
   hosts = {
-    router = config.fleet.router // {
-      remoteBuild = true;
-    };
+    inherit (config.fleet) router;
   }
   // config.fleet.nodes;
+
+  remoteBuild = [ config.fleet.router.name ];
 
   mkHost =
     _: device:
@@ -37,7 +37,7 @@ let
         user = "root";
         groups = [ device.type ];
         path = deploy-rs.lib.${system}.activate.nixos nixos;
-        remoteBuild = (if device ? remoteBuild then true else false);
+        remoteBuild = lib.elem hostName remoteBuild;
       };
     };
 in

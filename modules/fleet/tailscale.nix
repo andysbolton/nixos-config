@@ -5,18 +5,16 @@
 }:
 let
   fleet = config.fleet;
-  tailscaleKeyMinter = {
+  minter = {
     port = 9945;
-    ip = fleet.devices.router.ip;
+    ip = fleet.devices.router.addresses.management;
   };
-  devices = fleet.nodes // {
-    inherit (fleet) router;
-  };
+  devicesByAddress = config.fleet.devicesByAddress;
 in
 {
   flake.modules.nixos = {
     tailscale-key-minter = { pkgs, config, ... }: {
-      options.tailscaleKeyMinter.firewallInterfaces = lib.mkOption {
+      options.fleet.tailscaleKeyMinter.firewallInterfaces = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
         description = "Interfaces to open firewall ports on.";
@@ -24,9 +22,9 @@ in
 
       config = {
         networking.firewall.interfaces =
-          lib.genAttrs config.tailscaleKeyMinter.firewallInterfaces
+          lib.genAttrs config.fleet.tailscaleKeyMinter.firewallInterfaces
             (interface: {
-              allowedTCPPorts = [ tailscaleKeyMinter.port ];
+              allowedTCPPorts = [ minter.port ];
             });
 
         systemd = {
@@ -35,7 +33,7 @@ in
             requiredBy = [ "sockets.target" ];
             socketConfig = {
               FreeBind = true;
-              ListenStream = "${tailscaleKeyMinter.ip}:${toString tailscaleKeyMinter.port}";
+              ListenStream = "${minter.ip}:${toString minter.port}";
               Accept = "Yes";
             };
           };
@@ -49,9 +47,7 @@ in
             script = ''
               echo "Received request from $REMOTE_ADDR." >&2
 
-              devices='${
-                devices |> lib.mapAttrs' (name: device: lib.nameValuePair device.ip device) |> builtins.toJSON
-              }'
+              devices='${devicesByAddress |> builtins.toJSON}'
 
               device=$(echo "$devices" | jq -r --arg ip "$REMOTE_ADDR" '.[$ip] // empty')
 
@@ -142,7 +138,7 @@ in
 
           echo "Requesting tailscale key." >&2
 
-          nc -N "${tailscaleKeyMinter.ip}" "${toString tailscaleKeyMinter.port}" < /dev/null > "$key"
+          nc -N "${minter.ip}" "${toString minter.port}" < /dev/null > "$key"
 
           echo "Received key." >&2
 

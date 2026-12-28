@@ -10,38 +10,64 @@
   };
 
   config = lib.mkIf config.modules.monitoring.enable {
-    services.prometheus.exporters.node = {
-      enable = true;
-      enabledCollectors = [ "hwmon" ];
-      listenAddress = "127.0.0.1";
-    };
+    services.prometheus =
+      let
+        exporters = config.services.prometheus.exporters;
+      in
+      {
+        enable = true;
+        listenAddress = "127.0.0.1";
+        retentionTime = "90d";
+        globalConfig.scrape_interval = "1m";
 
-    services.prometheus.exporters.systemd = {
-      enable = true;
-      listenAddress = "127.0.0.1";
-      extraFlags = [ "--systemd.collector.enable-ip-accounting" ];
-    };
+        exporters.node = {
+          enable = true;
+          enabledCollectors = [ "hwmon" ];
+          listenAddress = "127.0.0.1";
+        };
 
-    services.prometheus = {
-      enable = true;
-      listenAddress = "127.0.0.1";
-      retentionTime = "90d";
-      globalConfig.scrape_interval = "1m";
-      scrapeConfigs = [
-        {
-          job_name = "node";
-          static_configs = [
-            { targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.node.port}" ]; }
-          ];
-        }
-        {
-          job_name = "systemd";
-          static_configs = [
-            { targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.systemd.port}" ]; }
-          ];
-        }
-      ];
-    };
+        exporters.systemd = {
+          enable = true;
+          listenAddress = "127.0.0.1";
+          extraFlags = [ "--systemd.collector.enable-ip-accounting" ];
+        };
+
+        exporters.smartctl = {
+          enable = true;
+          listenAddress = "127.0.0.1";
+        };
+
+        exporters.nvidia-gpu = {
+          enable = true;
+          listenAddress = "127.0.0.1";
+        };
+        scrapeConfigs = [
+          {
+            job_name = "node";
+            static_configs = [
+              { targets = [ "127.0.0.1:${toString exporters.node.port}" ]; }
+            ];
+          }
+          {
+            job_name = "systemd";
+            static_configs = [
+              { targets = [ "127.0.0.1:${toString exporters.systemd.port}" ]; }
+            ];
+          }
+          {
+            job_name = "smartctl";
+            static_configs = [
+              { targets = [ "127.0.0.1:${toString exporters.smartctl.port}" ]; }
+            ];
+          }
+          {
+            job_name = "nvidia-gpu";
+            static_configs = [
+              { targets = [ "127.0.0.1:${toString exporters.nvidia-gpu.port}" ]; }
+            ];
+          }
+        ];
+      };
 
     systemd.services.grafana.preStart = lib.mkAfter ''
       secret_key="${config.services.grafana.dataDir}/secret_key"

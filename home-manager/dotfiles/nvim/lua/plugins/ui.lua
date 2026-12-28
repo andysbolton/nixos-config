@@ -129,6 +129,14 @@ return {
   },
   {
     "mrjones2014/smart-splits.nvim",
+    dependencies = {
+      { "smart-splits-nvim/backend-tmux", main = "smart-splits-backend-tmux" },
+    },
+    opts = {
+      mux = { backend = "smart-splits-backend-tmux" },
+      move = { at_edge = "split" },
+    },
+    lazy = false,
     keys = {
       {
         "<A-h>",
@@ -154,25 +162,25 @@ return {
         "<leader><leader>h",
         function() require("smart-splits").swap_buf_left() end,
         mode = { "n", "t" },
-        desc = "[S][w]ap buffer left",
+        desc = "Swap buffer left",
       },
       {
         "<leader><leader>j",
         function() require("smart-splits").swap_buf_down() end,
         mode = { "n", "t" },
-        desc = "[S][w]ap buffer down",
+        desc = "Swap buffer down",
       },
       {
         "<leader><leader>k",
         function() require("smart-splits").swap_buf_up() end,
         mode = { "n", "t" },
-        desc = "[S][w]ap buffer up",
+        desc = "Swap buffer up",
       },
       {
         "<leader><leader>l",
         function() require("smart-splits").swap_buf_right() end,
         mode = { "n", "t" },
-        desc = "[S][w]ap buffer right",
+        desc = "Swap buffer right",
       },
       {
         "<C-h>",
@@ -193,6 +201,26 @@ return {
         "<C-l>",
         function() require("smart-splits").move_cursor_right() end,
         mode = { "n", "t" },
+      },
+    },
+  },
+  {
+    "nvim-zh/colorful-winsep.nvim",
+    config = {
+      border = "rounded",
+      animate = { enabled = false },
+    },
+    event = { "WinLeave" },
+  },
+  {
+    "tadaa/vimade",
+    opts = {
+      recipe = { "minimalist", { animate = true } },
+      fadelevel = 0.55,
+      blocklist = {
+        codecompanion = {
+          buf_opts = { filetype = "codecompanion_cli" },
+        },
       },
     },
   },

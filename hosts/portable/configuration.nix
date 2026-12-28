@@ -8,14 +8,13 @@
   imports = [
     ./hardware-configuration.nix
     ./disko.nix
-    ../../modules/_theme.nix
-    ../../modules/_optnix.nix
     ../../modules/_desktop.nix
+    ../../modules/_optnix.nix
     ../../modules/_steam.nix
+    ../../modules/_theme.nix
     ../../modules/_vpn.nix
     ../../modules/_wireless.nix
     inputs.self.modules.nixos.opnix
-    inputs.self.modules.nixos.pxe
     inputs.self.modules.nixos.sops
   ];
 
@@ -147,11 +146,6 @@
         };
       };
     };
-  };
-
-  pxe = {
-    firewallInterfaces = [ "wlp0s20f3" ];
-    wipe = false;
   };
 
   networking = {

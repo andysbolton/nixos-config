@@ -22,9 +22,9 @@ in
     ./modules/syncthing.nix
     ./options/shared.nix
     inputs.self.modules.homeManager.fleet-ssh
+    inputs.self.modules.homeManager.lemonade
     inputs.self.modules.homeManager.opnix
     inputs.self.modules.homeManager.remote-access
-    inputs.self.modules.homeManager.sops-config
   ];
 
   home.stateVersion = "25.05";
@@ -90,6 +90,7 @@ in
     bandwhich
     bat # cat replacement with syntax highlighting
     bat-extras.core
+    cf
     delta # syntax-highlighting pager for git diff output
     dig # DNS lookup tool
     deploy-rs
@@ -148,6 +149,8 @@ in
 
   programs.direnv = {
     enable = true;
+    config.global.hide_env_diff = true;
+    enableFishIntegration = true;
     nix-direnv.enable = true;
   };
   programs.neovim = {
@@ -217,10 +220,17 @@ in
     keyMode = "vi";
     terminal = "tmux-256color";
     plugins = [ pkgs.tmuxPlugins.yank ];
+    prefix = "C-Space";
     extraConfig = ''
       set -as terminal-features ",*:RGB"
+      # Skip the alternate screen so output from before tmux stays in the terminal's scrollback.
+      set -ga terminal-overrides ",*:smcup@:rmcup@"
       set -g copy-mode-match-style 'bg=yellow,fg=black'
       set -g copy-mode-current-match-style 'bg=red,fg=white'
+
+      set -s extended-keys on
+      set -as terminal-features ',*:extkeys'
+      set -g focus-events on
 
       set -g set-clipboard on
       bind -T copy-mode-vi v send -X begin-selection
@@ -230,6 +240,29 @@ in
       bind j select-pane -D
       bind k select-pane -U
       bind l select-pane -R
+
+      unbind %
+      unbind '"'
+
+      bind H split-window -h -c "#{pane_current_path}"
+      bind V split-window -v -c "#{pane_current_path}"
+
+
+      ##### smart-splits #####
+      bind -n C-h if -F '#{@pane-is-vim}' { send-keys C-h } { if -F '#{pane_at_left}'   { split-window -hb -c "#{pane_current_path}" } { select-pane -L } }
+      bind -n C-j if -F '#{@pane-is-vim}' { send-keys C-j } { if -F '#{pane_at_bottom}' { split-window -v  -c "#{pane_current_path}" } { select-pane -D } }
+      bind -n C-k if -F '#{@pane-is-vim}' { send-keys C-k } { if -F '#{pane_at_top}'    { split-window -vb -c "#{pane_current_path}" } { select-pane -U } }
+      bind -n C-l if -F '#{@pane-is-vim}' { send-keys C-l } { if -F '#{pane_at_right}'  { split-window -h  -c "#{pane_current_path}" } { select-pane -R } }
+
+      bind -n M-h if -F '#{@pane-is-vim}' { send-keys M-h } { resize-pane -L 3 }
+      bind -n M-j if -F '#{@pane-is-vim}' { send-keys M-j } { resize-pane -D 3 }
+      bind -n M-k if -F '#{@pane-is-vim}' { send-keys M-k } { resize-pane -U 3 }
+      bind -n M-l if -F '#{@pane-is-vim}' { send-keys M-l } { resize-pane -R 3 }
+
+      bind -T copy-mode-vi C-h if -F '#{pane_at_left}'   ''' 'select-pane -L'
+      bind -T copy-mode-vi C-j if -F '#{pane_at_bottom}' ''' 'select-pane -D'
+      bind -T copy-mode-vi C-k if -F '#{pane_at_top}'    ''' 'select-pane -U'
+      bind -T copy-mode-vi C-l if -F '#{pane_at_right}'  ''' 'select-pane -R'
     '';
   };
 

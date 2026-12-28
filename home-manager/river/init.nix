@@ -151,8 +151,6 @@ in
   riverctl rule-add -app-id "nixos-launcher" float
   riverctl rule-add -app-id "nixos-launcher" dimensions 1280 800
 
-  riverctl rule-add -app-id "1password" -title "Quick Access - 1Password"
-
   # lxqt-policykit-agent sets no app-id, so the title is the only handle.
   riverctl rule-add -title "Authentication Required" float
 
@@ -167,17 +165,17 @@ in
   uwsm app -- wezterm &
   uwsm app -- ${pkgs.blueman}/bin/blueman-applet &
   uwsm app -- vesktop.desktop &
-  # Quick Access shares 1password's app-id and its map-time title, so the tag rule
-  # only lives long enough to catch the main window.
+
   (
-    riverctl rule-add -app-id "1password" tags $pass_tag
+    riverctl rule-add -app-id "com.onepassword.OnePassword" tags $pass_tag
     uwsm app -- 1password &
     for _ in $(seq 1 100); do
-      ${pkgs.lswt}/bin/lswt | grep -q '^1password' && break
+      ${pkgs.lswt}/bin/lswt | grep -q '^com.onepassword.OnePassword' && break
       sleep 0.2
     done
-    riverctl rule-del -app-id "1password" tags
+    riverctl rule-del -app-id "com.onepassword.OnePassword" tags
   ) &
+
   uwsm app -- steam -silent &
   uwsm app -- lxqt-policykit-agent &
 

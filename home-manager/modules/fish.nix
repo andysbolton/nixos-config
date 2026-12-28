@@ -1,5 +1,4 @@
 {
-  lib,
   osConfig,
   pkgs,
   ...
@@ -7,7 +6,7 @@
 let
   flakeName = osConfig.networking.hostName;
   rebuildCmd =
-    if pkgs.stdenv.isDarwin then
+    if pkgs.stdenv.hostPlatform.isDarwin then
       "sudo darwin-rebuild switch --flake .#${flakeName}"
     else
       "sudo nixos-rebuild switch --flake .#${flakeName}";
@@ -39,6 +38,11 @@ in
 
         starship init fish | source
         enable_transience
+
+
+        if not set -q TMUX; and set -q SSH_CONNECTION
+            exec tmux new-session -A -D -s main
+        end
       '';
 
     plugins = [
@@ -246,9 +250,8 @@ in
           sudo launchctl kickstart -k system/org.nixos.yabai-sa
           sleep 2
           launchctl kickstart -k gui/(id -u)/org.nixos.yabai
-          sleep 2
-          launchctl kickstart -k gui/(id -u)/org.nixos.skhd
-          launchctl kickstart -k gui/(id -u)/org.nix-community.home.sketchybar
+          launchctl kickstart gui/(id -u)/org.nixos.skhd
+          launchctl kickstart gui/(id -u)/org.nix-community.home.sketchybar
         '';
       };
 
@@ -266,6 +269,7 @@ in
               return 1
             end
 
+            pkill -x nixd
             git status --short
             ${rebuildCmd} $argv
 
@@ -360,7 +364,7 @@ in
       };
     }
     // (
-      if pkgs.stdenv.isDarwin then
+      if pkgs.stdenv.hostPlatform.isDarwin then
         {
           kickstart = {
             argumentNames = [ "service" ];

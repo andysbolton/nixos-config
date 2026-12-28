@@ -43,6 +43,19 @@
         ssid = "Hammy 5 GHz";
         pskSecret = "parents";
       }
+      {
+        ssid = "LDWP_5G";
+        pskSecret = "dougie";
+      }
+      # gl (router)
+      {
+        ssid = "GL-MT3000-4f3-5G";
+        pskSecret = "gl";
+      }
+      {
+        ssid = "Fruita5663";
+        pskSecret = "wrig";
+      }
     ];
   };
 
@@ -64,10 +77,14 @@
     powerOnBoot = true;
   };
 
-  # hardware.graphics = {
-  #   enable = true;
-  #   extraPackages = with pkgs; [ intel-media-driver ];
-  # };
+  nix = {
+    settings = {
+      max-jobs = 3;
+      cores = 4;
+    };
+    daemonCPUSchedPolicy = "idle";
+    daemonIOSchedClass = "idle";
+  };
 
   sops = {
     secrets.wifi = {

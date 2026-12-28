@@ -12,7 +12,6 @@ return {
   -- Detect tabstop and shiftwidth automatically
   "tpope/vim-sleuth",
   "romainl/vim-cool",
-  "pteroctopus/faster.nvim",
   {
     "rmagatti/auto-session",
     priority = 100,
@@ -53,6 +52,24 @@ return {
       -- doesn't depend on filetype detection (see nvim-session-restore-ft-poisoning)
       vim.o.sessionoptions = "blank,buffers,curdir,folds,help,tabpages,winsize,winpos,localoptions"
     end,
+  },
+  {
+    "folke/snacks.nvim",
+    priority = 1000,
+    lazy = false,
+    keys = {
+      ---@diagnostic disable-next-line: undefined-global
+      { "<leader>.", function() Snacks.scratch() end, desc = "Toggle Scratch Buffer" },
+      ---@diagnostic disable-next-line: undefined-global
+      { "<leader>S", function() Snacks.scratch.select() end, desc = "Select Scratch Buffer" },
+    },
+    opts = {
+      statuscolumn = {
+        enabled = true,
+        folds = { open = true, git_hl = false },
+      },
+      bigfile = { enabled = true },
+    },
   },
   {
     "folke/trouble.nvim",

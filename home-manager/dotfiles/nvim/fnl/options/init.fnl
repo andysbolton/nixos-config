@@ -9,14 +9,12 @@
 ;; Sync clipboard between OS and Neovim.
 (set vim.o.clipboard :unnamedplus)
 
-;; Over SSH there's no local clipboard daemon, so route +/* through OSC 52
-;; (the terminal intercepts it) instead of the normal system-clipboard provider.
+;; Over SSH, lemonade reaches the local clipboard through the RemoteForward on 2490.
 (when (or (os.getenv :SSH_TTY) (os.getenv :SSH_CONNECTION))
-  (let [osc52 (require :vim.ui.clipboard.osc52)]
-    (set vim.g.clipboard
-         {:name "OSC 52"
-          :copy {:+ (osc52.copy "+") :* (osc52.copy "*")}
-          :paste {:+ (osc52.paste "+") :* (osc52.paste "*")}})))
+  (let [lemonade (fn [cmd] [:lemonade :--port=2490 cmd])]
+    (set vim.g.clipboard {:name :lemonade
+                          :copy {:+ (lemonade :copy) :* (lemonade :copy)}
+                          :paste {:+ (lemonade :paste) :* (lemonade :paste)}})))
 
 ;; Open file:// URIs in this nvim instead of xdg-open.
 (let [system-open vim.ui.open]
@@ -53,7 +51,7 @@
 ;; Decrease update time
 (set vim.o.updatetime 250)
 (set vim.o.timeout true)
-(set vim.o.timeoutlen 300)
+(set vim.o.timeoutlen 500)
 
 ;; Set completeopt to have a better completion experience
 (set vim.o.completeopt "menuone,noselect")
@@ -69,7 +67,13 @@
 (set vim.o.softtabstop 4)
 (set vim.o.expandtab true)
 
+(set vim.o.foldmethod "expr")
+(set vim.o.foldexpr "v:lua.vim.treesitter.foldexpr()")
+(set vim.o.foldlevelstart 99)
+(set vim.o.foldcolumn "1")
+
 (set vim.o.autoread true)
+
 ; I should move this out of this file.
 (vim.api.nvim_create_autocmd [:BufEnter :CursorHold :CursorHoldI :FocusGained]
                              {:pattern ["*"]
@@ -97,3 +101,5 @@
 (set vim.fileformats :unix)
 
 (set vim.o.showmode false)
+
+(set vim.o.laststatus 3)

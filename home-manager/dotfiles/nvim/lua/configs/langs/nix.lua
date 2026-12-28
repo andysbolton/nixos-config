@@ -20,21 +20,24 @@ return {
   ft = { "nix" },
   ls = {
     name = "nixd",
+    flags = {
+      -- getting weird bugs with nixd detatching going to try this
+      allow_incremental_sync = false,
+    },
     settings = {
       nixd = {
         nixpkgs = {
-          expr = "import " .. getflake .. ".inputs.nixpkgs { }",
+          expr = "import <nixpkgs> { }",
         },
         options = options,
       },
     },
   },
   formatter = {
-    name = "nixfmt",
-    autoinstall = false,
-    actions = {
-      function() return require("formatter.filetypes.nix").nixfmt() end,
-    },
+    actions = function()
+      -- if vim.fs.root(0, "flake.nix") then return { exe = "nix", args = { "fmt" }, stdin = true } end
+      return { exe = "nixfmt", args = { "-" }, stdin = true }
+    end,
   },
   treesitter = "nix",
 }

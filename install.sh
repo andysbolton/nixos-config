@@ -85,7 +85,7 @@ function local_install() {
 
 function remote_install() {
   nixos-anywhere \
-    --generate-hardware-config nixos-generate-config "$repo_dir"/hosts/"$host_dir"/hardware-configuration.nix \
+    --generate-hardware-config nixos-generate-config "$host_dir"/hardware-configuration.nix \
     --extra-files "$stage" \
     --flake "$repo_dir#$host" root@"$target"
 

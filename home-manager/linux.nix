@@ -54,7 +54,7 @@ in
     sqlite
     sshfs
     supercollider-with-plugins
-    swappy # screenshot annotation tool
+    swappy # screenshot annotation too1
     tcpdump
     thunar
     traceroute
@@ -67,10 +67,6 @@ in
            sudo -E -u $(whoami) \
              ${pkgs.firefox}/bin/firefox -no-remote "$@"
     '')
-    (pkgs.callPackage ../pkgs/jetkvm-kiosk.nix {
-      inherit (config) repoPath;
-      vmDir = "${config.home.homeDirectory}/vms";
-    })
   ]);
 
   home.sessionVariables = {
@@ -103,7 +99,7 @@ in
           padding = config.lib.formats.rasi.mkLiteral "3px";
         };
       };
-      extraConfig = {
+      settings = {
         markup-rows = true;
         kb-cancel = "Escape,Control+c";
         kb-secondary-copy = "Control+Shift+c";

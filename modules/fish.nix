@@ -19,6 +19,7 @@ let
 
           bind -M normal yy fish_clipboard_copy
           bind -M visual -m default y fish_clipboard_copy
+
           if status is-login
             cd ~/
           end
@@ -31,12 +32,15 @@ in
     nixos.fish =
       { pkgs, ... }:
       {
-        imports = [ fish ];
+        imports = [
+          fish
+        ];
         users.defaultUserShell = pkgs.fish;
 
         environment.systemPackages = [
           pkgs.fishPlugins.fzf-fish
           pkgs.fzf
+          pkgs.tmux
         ];
       };
 

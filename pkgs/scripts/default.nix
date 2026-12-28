@@ -57,10 +57,15 @@ let
     jq
     yabai
   ];
+
+  sw-workspaces = mkScript "sw-workspaces" [
+    fzf
+    jq
+  ];
 in
 catalogs
 // {
-  inherit yabai-spaces;
+  inherit yabai-spaces sw-workspaces;
 
   ask-claude = mkScript "ask-claude" [
     bat
@@ -75,6 +80,7 @@ catalogs
       fzf
       jira-cli-go
       jq
+      sw-workspaces
       yabai-spaces
     ]
   );

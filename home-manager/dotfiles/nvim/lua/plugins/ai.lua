@@ -14,8 +14,10 @@ return {
         "<leader>aw",
         function()
           if vim.uv.cwd() == require("workspaces.core").root() then
-            vim.cmd "Telescope workspaces"
-            return vim.notify("workspaces: pick a workspace — claude does not run in the root", vim.log.levels.WARN)
+            return vim.notify(
+              "workspaces: open one from the launcher (workspaces) — claude does not run in the root",
+              vim.log.levels.WARN
+            )
           end
           require("codecompanion").toggle_cli()
         end,
@@ -154,8 +156,10 @@ return {
             agent = "claude_code",
             agents = {
               claude_code = {
-                cmd = "claude",
-                args = {},
+                -- Hide tmux: claude's tmux-wrapped OSC 52 prints as text in nvim's
+                -- terminal (anthropics/claude-code#109200).
+                cmd = "env",
+                args = { "-u", "TMUX", "claude" },
                 description = "Claude Code CLI",
                 provider = "terminal",
               },
@@ -174,43 +178,43 @@ return {
       }
     end,
   },
-  {
-    "milanglacier/minuet-ai.nvim",
-    event = "InsertEnter",
-    config = function()
-      local api_key
-      require("minuet").setup {
-        provider = "codestral",
-        provider_options = {
-          codestral = {
-            -- Called on every request, so read the key file once.
-            api_key = function()
-              if not api_key then
-                local file = io.open(vim.fn.expand "~/.config/minuet/codestral-key")
-                api_key = file and vim.trim(file:read "*a") or ""
-                if file then file:close() end
-              end
-              return api_key
-            end,
-            optional = {
-              max_tokens = 256,
-              stop = { "\n\n" },
-            },
-          },
-        },
-        virtualtext = {
-          auto_trigger_ft = { "*" },
-          auto_trigger_ignore_ft = { "neo-tree-popup", "TelescopePrompt" },
-          keymap = {
-            accept = "<A-A>",
-            accept_line = "<A-a>",
-            accept_n_lines = "<A-z>",
-            prev = "<A-[>",
-            next = "<A-]>",
-            dismiss = "<A-e>",
-          },
-        },
-      }
-    end,
-  },
+  -- {
+  --   "milanglacier/minuet-ai.nvim",
+  --   event = "InsertEnter",
+  --   config = function()
+  --     local api_key
+  --     require("minuet").setup {
+  --       provider = "codestral",
+  --       provider_options = {
+  --         codestral = {
+  --           -- Called on every request, so read the key file once.
+  --           api_key = function()
+  --             if not api_key then
+  --               local file = io.open(vim.fn.expand "~/.config/minuet/codestral-key")
+  --               api_key = file and vim.trim(file:read "*a") or ""
+  --               if file then file:close() end
+  --             end
+  --             return api_key
+  --           end,
+  --           optional = {
+  --             max_tokens = 256,
+  --             stop = { "\n\n" },
+  --           },
+  --         },
+  --       },
+  --       virtualtext = {
+  --         auto_trigger_ft = { "*" },
+  --         auto_trigger_ignore_ft = { "neo-tree-popup", "TelecopePrompt" },
+  --         keymap = {
+  --           accept = "<A-N>",
+  --           accept_line = "<A-n>",
+  --           accept_n_lines = "<A-z>",
+  --           prev = "<A-[>",
+  --           next = "<A-]>",
+  --           dismiss = "<A-q>",
+  --         },
+  --       },
+  --     }
+  --   end,
+  -- },
 }

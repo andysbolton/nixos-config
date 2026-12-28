@@ -22,8 +22,11 @@
   };
 
   stylix.targets.plymouth.colors.enable = true;
+
   stylix.targets.limine.enable = true;
+
   boot.loader.limine.style.wallpapers = [ config.theme.wallpaper ];
+
   services.pipewire = {
     enable = true;
     pulse.enable = true;
@@ -111,7 +114,7 @@
   # Truecolor TTYs with TTF fonts on VT2 and up; greetd keeps VT1.
   services.kmscon = {
     enable = true;
-    term = "xterm-256color";
+    config.term = "xterm-256color";
   };
 
   services.greetd = {
@@ -122,9 +125,7 @@
         user = "andy";
       };
       default_session = {
-        command = ''
-          ${pkgs.tuigreet}/bin/tuigreet --time --cmd "uwsm start river.desktop"
-        '';
+        command = "${pkgs.tuigreet}/bin/tuigreet --time --cmd 'uwsm start river.desktop'";
         user = "greeter";
       };
     };
@@ -153,16 +154,6 @@
 
   services.resolved.enable = true;
 
-  services.avahi = {
-    enable = true;
-    nssmdns4 = true;
-    publish = {
-      enable = true;
-      addresses = true;
-      hinfo = true;
-      workstation = true;
-    };
-  };
   services.dbus.enable = true;
   services.blueman.enable = true;
   services.udisks2.enable = true;

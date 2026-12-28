@@ -1,96 +1,89 @@
 {
   config,
-  pkgs,
   inputs,
+  lib,
+  pkgs,
   ...
 }:
+let
+  exposed = inputs.self.lib.data "exposed";
+in
 {
   imports = [
     ./hardware-configuration.nix
     ./disko.nix
-    ../../modules/_theme.nix
-    ../../modules/_optnix.nix
-    ../../modules/_desktop.nix
-    ../../modules/_nvidia4070.nix
     ../../modules/_arrs.nix
-    ../../modules/_recyclarr.nix
-    ../../modules/_tailnet-bridge.nix
-    ../../modules/_torrenting.nix
-    ../../modules/_steam.nix
-    ../../modules/_vpn.nix
-    ../../modules/_wireless.nix
+    ../../modules/_claude-mem-sync
+    ../../modules/_desktop.nix
     ../../modules/_monitoring
+    ../../modules/_nvidia4070.nix
+    ../../modules/_optnix.nix
+    ../../modules/_recyclarr.nix
+    ../../modules/_steam.nix
+    ../../modules/_tailnet-bridge.nix
+    ../../modules/_theme.nix
+    ../../modules/_torrenting.nix
     ../../modules/_uplink-shaping.nix
+    ../../modules/_vpn.nix
+    inputs.self.modules.nixos.filebrowser-quantum
     inputs.self.modules.nixos.opnix
     inputs.self.modules.nixos.pxe
     inputs.self.modules.nixos.sops
-    # inputs.wayland-pipewire-idle-inhibit.nixosModules.default
+    inputs.self.modules.nixos.wireguard
   ];
 
-  boot.kernelPackages = pkgs.linuxPackages_zen;
-  boot.extraModulePackages = [
-    # This kernel's <linux/string.h> dropped strncpy() entirely (replaced by
-    # strscpy()); upstream still calls strncpy(), so swap it for the
-    # drop-in-safe replacement.
-    (pkgs.linuxPackages_zen.nct6687d.overrideAttrs (old: {
-      postPatch = (old.postPatch or "") + ''
-        sed -i 's/strncpy(valcp, val, 16);/strscpy(valcp, val, 16);/' nct6687.c
-      '';
-    }))
-  ];
-  boot.kernelModules = [ "nct6687" ];
-  boot.kernelParams = [ "acpi_enforce_resources=lax" ];
-  boot.kernel.sysctl = {
-    "net.core.default_qdisc" = "fq";
-    "net.ipv4.tcp_congestion_control" = "bbr";
+  boot = {
+    kernelPackages = pkgs.linuxPackages_6_18;
+    kernelModules = [ "nct6687" ];
+    kernelParams = [ "acpi_enforce_resources=lax" ];
+    kernel.sysctl = {
+      "net.core.default_qdisc" = "fq";
+      "net.ipv4.conf.all.arp_announce" = 2;
+      "net.ipv4.conf.all.arp_ignore" = 1;
+      "net.ipv4.ip_nonlocal_bind" = 1;
+      "net.ipv4.tcp_congestion_control" = "bbr";
+    };
   };
 
-  networking.hostName = "main";
-  networking.interfaces.enp12s0.wakeOnLan.enable = true;
+  networking = {
+    hostName = "main";
+    nftables.enable = true;
+    useNetworkd = true;
+    firewall = {
+      allowedTCPPorts = [
+        32400 # Plex Media Server
+      ];
+      allowedUDPPorts = [
+        4242 # lan-mouse
+        32400 # Plex Media Server
+      ];
+    };
+    interfaces.enp12s0.wakeOnLan.enable = true;
+  };
 
-  modules.wireless = {
-    enable = true;
-    networks = [
-      {
-        ssid = "Hammy 5 GHz";
-        pskSecret = "parents";
+  networking.nftables.tables.wg0-no-forward = {
+    family = "inet";
+    content = ''
+      chain forward {
+        type filter hook forward priority filter; policy accept;
+        iifname "wg0" drop
       }
-    ];
+    '';
   };
 
   users.users.andy.extraGroups = [
     "docker"
     "uinput" # virtual mouse/keyboard
     "wheel"
-    "wpa_supplicant"
   ];
 
   sops = {
-    secrets.wifi = {
-      owner = "wpa_supplicant";
-      group = "wpa_supplicant";
-      mode = "0440";
-      sopsFile = ../../secrets.yaml;
-    };
+    withTerraform = true;
     secrets."proton-vpn.conf" = { };
     secrets.radarr_api_key = { };
     secrets.sonarr_api_key = { };
   };
 
-  # pxe = {
-  #   firewallInterfaces = [ "enp12s0" ];
-  #   wipe = false;
-  # };
-
-  networking.firewall.allowedUDPPorts = [
-    4242 # lan-mouse
-    32400 # Plex Media Server
-  ];
-  networking.firewall.allowedTCPPorts = [
-    32400 # Plex Media Server
-  ];
-
-  networking.firewall.interfaces.enp12s0.allowedTCPPorts = [ 4433 ];
   environment.systemPackages = with pkgs; [
     # TODO: move or remove this.
     (retroarch.withCores (
@@ -115,8 +108,13 @@
 
   modules.monitoring.enable = true;
 
-  modules.uplinkShaping = {
+  modules.claude-mem-sync = {
     enable = true;
+    userId = "andy";
+  };
+
+  modules.uplinkShaping = {
+    enable = false;
     interface = "enp12s0";
     bandwidth = "34mbit"; # ~92% of measured 36.9 Mb/s upload at paren'ts house.
   };
@@ -129,6 +127,79 @@
     fwmark = 1; # Bulk tin in uplink shaping
     wgConfPath = config.sops.secrets."proton-vpn.conf".path;
   };
+
+  sops.templates."acme/.env".content = ''
+    CLOUDFLARE_DNS_API_TOKEN=${config.sops.placeholder."cloudflare/api_token"}
+  '';
+
+  security.acme = {
+    acceptTerms = true;
+    defaults.email = "andy.s.bolton@gmail.com";
+    certs =
+      exposed.proxied
+      |> lib.mapAttrs' (
+        service:
+        { sub, ... }:
+        lib.nameValuePair "${sub}.andybolton.sh" {
+          dnsProvider = "cloudflare";
+          group = "nginx";
+          environmentFile = config.sops.templates."acme/.env".path;
+        }
+      );
+  };
+
+  services.nginx = {
+    enable = true;
+    recommendedProxySettings = true;
+    recommendedTlsSettings = true;
+    virtualHosts =
+      (
+        exposed.proxied
+        |> lib.mapAttrs' (
+          service:
+          {
+            sub,
+            port,
+            public,
+          }:
+          let
+            url = "${sub}.andybolton.sh";
+          in
+          (lib.nameValuePair url {
+            listenAddresses = [
+              "100.69.169.2"
+            ]
+            ++ lib.optional public "10.1.1.2";
+            useACMEHost = url;
+            forceSSL = true;
+            locations."/" = {
+              proxyPass = "http://127.0.0.1:${toString port}";
+              proxyWebsockets = true;
+            };
+          })
+        )
+      )
+      // {
+        "_" = {
+          default = true;
+          rejectSSL = true;
+          listenAddresses = [
+            "100.69.169.2"
+            "10.1.1.2"
+          ];
+          root = pkgs.writeTextDir "404.html" ''
+            <!doctype html>
+            <title>404</title>
+            <h1>not found :3</h1>
+          '';
+          extraConfig = ''
+            error_page 404 /404.html;
+          '';
+          locations."/".return = "404";
+        };
+      };
+  };
+  users.users.nginx.extraGroups = [ "acme" ];
 
   # Disabled for now due to the cursed Oct. 7th and Oct. 18th cycle that created an orphaned graphical-session.target.
 
@@ -151,13 +222,33 @@
   #   ];
   # };
 
-  services.meshcentral = {
-    enable = true;
-    settings.settings = {
-      cert = "mps.andybolton.sh";
-      mpsAliasHost = "mps.andybolton.sh";
+  services.filebrowser-quantum.addToGroup = [ "andy" ];
+
+  services.meshcentral =
+    let
+      mesh = exposed.proxied.meshcentral;
+      meshUrl = "${mesh.sub}.andybolton.sh";
+    in
+    {
+      enable = true;
+      settings.settings = {
+        cert = meshUrl;
+        exactPorts = true;
+        mpsAliasHost = "mps.andybolton.sh";
+        port = mesh.port;
+        redirPort = 0;
+        portBind = "127.0.0.1";
+        tlsOffload = "127.0.0.1";
+      };
+      settings.domains."" = {
+        allowedOrigin = [
+          meshUrl
+        ];
+        certUrl = "https://${meshUrl}";
+        newAccounts = false;
+        passwordRequirements.force2factor = true;
+      };
     };
-  };
 
   services.printing.enable = true;
   # Arkscan/Zebra usually works with standard CUPS drivers,
@@ -168,39 +259,12 @@
     ShowStatus = "Yes";
   };
 
-  # services.wayland-pipewire-idle-inhibit = {
-  #   enable = true;
-  #   systemdTarget = "river-session.target";
-  #   settings = {
-  #     verbosity = "INFO";
-  #     media_minimum_duration = 10;
-  #     idle_inhibitor = "wayland";
-  #     sink_whitelist = [ ];
-  #     node_blacklist = [ ];
-  #   };
-  # };
+  pxe = {
+    enable = true;
+    port = 8000;
+    firewallInterfaces = [ "enp12s0" ];
+    system = inputs.self.nixosConfigurations.netboot.config;
+  };
 
-  # Copy the NixOS configuration file and link it from the resulting system
-  # (/run/current-system/configuration.nix). This is useful in case you
-  # accidentally delete configuration.nix.
-  # system.copySystemConfiguration = true;
-
-  # This option defines the first version of NixOS you have installed on this particular machine,
-  # and is used to maintain compatibility with application data (e.g. databases) created on older NixOS versions.
-  #
-  # Most users should NEVER change this value after the initial install, for any reason,
-  # even if you've upgraded your system to a new NixOS release.
-  #
-  # This value does NOT affect the Nixpkgs version your packages and OS are pulled from,
-  # so changing it will NOT upgrade your system - see https://nixos.org/manual/nixos/stable/#sec-upgrading for how
-  # to actually do that.
-  #
-  # This value being lower than the current NixOS release does NOT mean your system is
-  # out of date, out of support, or vulnerable.
-  #
-  # Do NOT change this value unless you have manually inspected all the changes it would make to your configuration,
-  # and migrated your data accordingly.
-  #
-  # For more information, see `man configuration.nix` or https://nixos.org/manual/nixos/stable/options#opt-system.stateVersion .
-  system.stateVersion = "24.11"; # Did you read the comment?
+  system.stateVersion = "24.11"; # TODO: change me (jk)
 }

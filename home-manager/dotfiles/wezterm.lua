@@ -32,6 +32,9 @@ config.colors = {
 	cursor_fg = "black",
 }
 
+config.send_composed_key_when_left_alt_is_pressed = false
+config.send_composed_key_when_right_alt_is_pressed = false
+
 -- `theme` is a global set by the Nix-generated wezterm.lua; nil when loaded on its own.
 if theme then
 	-- The active tab is a lighter neutral (selection background); the rest of the bar sits one step darker.
@@ -86,7 +89,7 @@ if is_mac() then
 
 	config.window_decorations = "RESIZE"
 else
-	config.window_decorations = "NONE"
+	config.window_decorations = "TITLE|RESIZE"
 end
 
 wezterm.on("format-tab-title", function(tab, tabs)
@@ -134,6 +137,19 @@ wezterm.on("format-tab-title", function(tab, tabs)
 		}
 	end
 end)
+
+config.mouse_bindings = {
+	{
+		event = { Down = { streak = 1, button = { WheelUp = 1 } } },
+		mods = "NONE",
+		action = act.ScrollByLine(-3),
+	},
+	{
+		event = { Down = { streak = 1, button = { WheelDown = 1 } } },
+		mods = "NONE",
+		action = act.ScrollByLine(3),
+	},
+}
 
 config.leader = { key = " ", mods = "ALT" }
 config.keys = {

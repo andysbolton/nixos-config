@@ -45,11 +45,6 @@ return {
         desc = "[S]earch [R]esume",
       },
       {
-        "<leader>sW",
-        function() require("telescope").extensions.workspaces.workspaces() end,
-        desc = "[S]earch [W]orkspaces",
-      },
-      {
         "<leader><leader>",
         function() require("telescope.builtin").buffers() end,
         desc = "Search Buffers",
@@ -107,7 +102,7 @@ return {
                   lga_actions.quote_prompt { postfix = [[ --iglob "**/*{*/**,*}"]] }(bufnr)
                   local picker = require("telescope.actions.state").get_current_picker(bufnr)
                   local line = vim.api.nvim_buf_get_lines(bufnr, 0, 1, false)[1]
-                  vim.api.nvim_win_set_cursor(picker.prompt_win, { 1, #line - 10 })
+                  vim.api.nvim_win_set_cursor(picker.prompt_win, { 1, #line - 9 })
                 end,
                 ["<C-f>"] = lga_actions.quote_prompt { postfix = " --fixed-strings" },
                 ["<C-s>"] = lga_actions.quote_prompt(),
@@ -133,7 +128,6 @@ return {
       }
 
       require("telescope").load_extension "luasnip"
-      require("telescope").load_extension "workspaces"
 
       -- Enable telescope fzf native, if installed
       pcall(require("telescope").load_extension, "fzf")

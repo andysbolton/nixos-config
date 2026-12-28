@@ -2,7 +2,7 @@ return {
   name = "svelte",
   ft = { "svelte" },
   ls = {
-    name = "svelteserver",
+    name = "svelte",
     settings = {},
   },
   -- linter = { name = "tflint" },

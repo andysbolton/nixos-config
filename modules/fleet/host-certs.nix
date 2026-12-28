@@ -5,28 +5,28 @@
 }:
 let
   fleet = config.fleet;
-  hostCertSigner = {
+  signer = {
     port = 9944;
-    ip = fleet.devices.router.ip;
+    ip = fleet.devices.router.addresses.management;
   };
-  devices = fleet.nodes // {
-    inherit (fleet) router;
-  };
+  devicesByAddress = config.fleet.devicesByAddress;
   tailnet = config.remoteAccess.tailnet;
 in
 {
   flake.modules.nixos = {
     host-cert-signer = { pkgs, config, ... }: {
-      options.hostCertSigner.firewallInterfaces = lib.mkOption {
+      options.fleet.hostCertSigner.firewallInterfaces = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
         description = "Interfaces to open firewall ports on.";
       };
 
       config = {
-        networking.firewall.interfaces = lib.genAttrs config.hostCertSigner.firewallInterfaces (interface: {
-          allowedTCPPorts = [ hostCertSigner.port ];
-        });
+        networking.firewall.interfaces =
+          lib.genAttrs config.fleet.hostCertSigner.firewallInterfaces
+            (interface: {
+              allowedTCPPorts = [ signer.port ];
+            });
 
         systemd = {
           sockets.host-cert-signer = {
@@ -34,7 +34,7 @@ in
             requiredBy = [ "sockets.target" ];
             socketConfig = {
               FreeBind = true;
-              ListenStream = "${hostCertSigner.ip}:${toString hostCertSigner.port}";
+              ListenStream = "${signer.ip}:${toString signer.port}";
               Accept = "Yes";
             };
           };
@@ -53,9 +53,7 @@ in
                 exit 1
               fi
 
-              devices='${
-                devices |> lib.mapAttrs' (name: device: lib.nameValuePair device.ip device) |> builtins.toJSON
-              }'
+              devices='${devicesByAddress |> builtins.toJSON}'
 
               device=$(echo "$devices" | jq -r --arg ip "$REMOTE_ADDR" '.[$ip] // empty')
 
@@ -112,7 +110,7 @@ in
             exit 1
           fi
 
-          nc -N "${hostCertSigner.ip}" "${toString hostCertSigner.port}" < "$key.pub" | tee "$key-cert-temp.pub"
+          nc -N "${signer.ip}" "${toString signer.port}" < "$key.pub" | tee "$key-cert-temp.pub"
 
           trap 'rm -rf "$key-cert-temp.pub"' EXIT
 

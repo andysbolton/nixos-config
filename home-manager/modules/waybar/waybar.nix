@@ -331,7 +331,7 @@ in
           format = "${colorWrap OK "{icon}"} {volume}%";
           "format-bluetooth" = "${colorWrap OK "{icon}"} {volume}%";
           "format-bluetooth-muted" = " {icon}";
-          "format-muted" = "";
+          "format-muted" = "󰝟";
           "format-icons" = {
             headphone = "";
             phone = "";

@@ -12,4 +12,4 @@ if not ok then
   io.stderr:write(tostring(result) .. "\n")
   os.exit(1)
 end
-print(result)
+io.stdout:write(result, "\n")
