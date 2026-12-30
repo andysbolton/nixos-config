@@ -108,6 +108,15 @@
     powerOnBoot = true;
   };
 
+  nix = {
+    settings = {
+      max-jobs = 3;
+      cores = 4;
+    };
+    daemonCPUSchedPolicy = "idle";
+    daemonIOSchedClass = "idle";
+  };
+
   hardware.graphics = {
     enable = true;
     extraPackages = with pkgs; [ intel-media-driver ];
