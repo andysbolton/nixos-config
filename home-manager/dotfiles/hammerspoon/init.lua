@@ -1,3 +1,4 @@
+---@diagnostic disable: undefined-global
 require("hs.ipc")
 
 Profile = "(none)"
@@ -164,3 +165,24 @@ work()
 
 hs.urlevent.bind("linux", linux)
 hs.urlevent.bind("work", work)
+
+local function preferBuiltInMic()
+	local current = hs.audiodevice.defaultInputDevice()
+	if not current or current:transportType() ~= "Bluetooth" then
+		return
+	end
+	for _, device in ipairs(hs.audiodevice.allInputDevices()) do
+		if device:transportType() == "Built-in" then
+			device:setDefaultInputDevice()
+			return
+		end
+	end
+end
+
+hs.audiodevice.watcher.setCallback(function(event)
+	if event == "dIn " then
+		preferBuiltInMic()
+	end
+end)
+hs.audiodevice.watcher.start()
+preferBuiltInMic()
