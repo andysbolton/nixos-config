@@ -1,10 +1,3 @@
-vim.api.nvim_create_user_command("LspRestart", function()
-  for _, c in ipairs(vim.lsp.get_clients()) do
-    c:stop(true)
-  end
-  vim.cmd.edit()
-end, { desc = "Stop all LSP clients and reattach to the current buffer" })
-
 -- For lua, avoid certain LSP entries showing up twice
 -- https://github.com/LuaLS/lua-language-server/issues/2451#issuecomment-1949934057
 local locations_to_items = vim.lsp.util.locations_to_items

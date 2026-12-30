@@ -1,12 +1,8 @@
 {
-  inputs,
   lib,
   modulesPath,
   ...
 }:
-let
-  exposed = inputs.self.lib.data "exposed";
-in
 {
   imports = [
     "${modulesPath}/profiles/minimal.nix"
@@ -23,16 +19,6 @@ in
     nat = {
       enable = true;
       externalInterface = "ens3";
-      internalInterfaces = [ "wg0" ];
-      forwardPorts =
-        exposed.direct
-        |> lib.mapAttrsToList (
-          _: { port, ... }: {
-            sourcePort = port;
-            destination = "10.1.1.2:${toString port}"; # TODO: IP in config (_peers.nix as of writing)
-            proto = "tcp";
-          }
-        );
     };
   };
 

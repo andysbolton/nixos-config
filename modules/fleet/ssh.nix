@@ -1,5 +1,6 @@
 { config, lib, ... }:
 let
+  tailnet = config.internet.tailnet;
   knownHosts = {
     fleet-ca = {
       certAuthority = true;
@@ -8,7 +9,7 @@ let
         "*.home.arpa"
       ]
       ++ lib.attrNames config.fleet.devices
-      ++ lib.mapAttrsToList (name: _: "${name}.${config.remoteAccess.tailnet}") config.fleet.devices;
+      ++ lib.mapAttrsToList (name: _: "${name}.${tailnet}") config.fleet.devices;
       publicKeyFile = ../../keys/host_ca.pub;
     };
   };
@@ -24,23 +25,28 @@ in
 
   flake.modules.homeManager.fleet-ssh =
     let
-      devices = config.fleet.devices;
+      fleet = config.fleet;
+      router = fleet.router;
     in
     {
-      programs.ssh.settings = lib.mapAttrs (
-        name: device:
-        if device.type == "router" then
-          { hostname = "${name}.${config.remoteAccess.tailnet}"; }
-        else
-          {
-            hostname = device.addresses.management;
-            proxyjump = devices.router.name;
+      programs.ssh.settings = {
+        router.HostName = "${router.name}.${tailnet}";
+        switch = {
+          HostName = fleet.switch.addresses.management;
+          ProxyJump = router.name;
+          User = "admin";
+          IdentityFile = "~/.ssh/id_rsa";
+          PubkeyAcceptedAlgorithms = "ssh-rsa";
+        };
+      }
+      // (
+        fleet.nodes
+        |> lib.mapAttrs (
+          _: device: {
+            HostName = device.addresses.management;
+            ProxyJump = router.name;
           }
-          // lib.optionalAttrs (device.type == "switch") {
-            user = "admin";
-            identityfile = "~/.ssh/id_rsa";
-            pubkeyacceptedalgorithms = "ssh-rsa";
-          }
-      ) devices;
+        )
+      );
     };
 }

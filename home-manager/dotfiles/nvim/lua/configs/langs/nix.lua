@@ -5,12 +5,14 @@ if vim.uv.os_uname().sysname == "Darwin" then
   local cfg = getflake .. [[.darwinConfigurations."work"]]
   options = {
     ["nix-darwin"] = { expr = cfg .. ".options" },
+    ["flake-parts"] = { expr = getflake .. ".debug.options" },
     ["home-manager"] = { expr = cfg .. ".options.home-manager.users.type.getSubOptions [ ]" },
   }
 else
   local cfg = string.format([[%s.nixosConfigurations."%s"]], getflake, vim.fn.hostname())
   options = {
     nixos = { expr = cfg .. ".options" },
+    ["flake-parts"] = { expr = getflake .. ".debug.options" },
     ["home-manager"] = { expr = cfg .. ".options.home-manager.users.type.getSubOptions [ ]" },
   }
 end

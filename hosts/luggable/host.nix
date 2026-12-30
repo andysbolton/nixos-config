@@ -1,5 +1,10 @@
 { config, inputs, ... }:
 {
+  hosts.luggable = {
+    sharedSecrets = true;
+    ssh = { };
+  };
+
   flake.nixosConfigurations.luggable = inputs.nixpkgs.lib.nixosSystem {
     specialArgs = { inherit inputs; };
     modules = [

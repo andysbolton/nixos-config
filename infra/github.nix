@@ -1,3 +1,7 @@
+{ config, ... }:
+let
+  domain = config.internet.domain;
+in
 {
   perSystem = { lib, ... }: {
     terranix.terranixConfigurations.infra = {
@@ -5,7 +9,7 @@
         {
           data.cloudflare_zone.zone = {
             filter = {
-              name = "andybolton.sh";
+              name = domain;
             };
           };
 
@@ -18,7 +22,7 @@
             }
             |> lib.mapAttrs (
               _: value: {
-                name = "andybolton.sh";
+                name = domain;
                 zone_id = "\${data.cloudflare_zone.zone.zone_id}";
                 ttl = 1;
                 type = "A";

@@ -1,7 +1,18 @@
 { config, inputs, ... }:
 {
+  hosts.main = {
+    sharedSecrets = true;
+    ssh.lemonade = true;
+    wireguard = {
+      role = "spoke";
+      host = 2;
+    };
+  };
+
   flake.nixosConfigurations.main = inputs.nixpkgs.lib.nixosSystem {
-    specialArgs = { inherit inputs; };
+    specialArgs = {
+      inherit inputs;
+    };
     modules = [
       inputs.disko.nixosModules.disko
       config.flake.modules.nixos.home-manager-base

@@ -1,5 +1,13 @@
 { config, inputs, ... }:
 {
+  hosts.work = {
+    sharedSecrets = true;
+    ssh = {
+      user = "andybolton";
+      lemonade = true;
+    };
+  };
+
   flake.darwinConfigurations.work = inputs.nix-darwin.lib.darwinSystem {
     specialArgs = { inherit inputs; };
     modules = [

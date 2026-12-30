@@ -1,16 +1,30 @@
-{
-  ...
-}:
+{ lib, ... }:
+let
+  ipv4 = import ../../modules/_ipv4.nix { inherit lib; };
+  subnet = ipv4.parseCidr "192.168.1.1/24";
+  bridgePorts = [
+    "enp3s0"
+    "enp4s0"
+    "enp5s0"
+  ];
+in
 {
   imports = [
     ./disko.nix
-    # ./hardware-configuration.nix
+    ./hardware-configuration.nix
   ];
 
-  nixpkgs.hostPlatform = "x86_64-linux"; # remove after hardware-config.nix exists
+  networking.hostName = "home-gw";
 
   router = {
-    wan.port = "eno1";
+    wan.port = "enp2s0";
+    nat.internalInterfaces = bridgePorts;
+    networks.bridge = {
+      id = 10;
+      inherit subnet;
+      host = 1;
+      link.bridge.ports = bridgePorts;
+    };
   };
 
   zramSwap.enable = true;

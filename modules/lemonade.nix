@@ -1,11 +1,32 @@
+{ lib, config, ... }:
 {
-  flake.modules.homeManager.lemonade =
+  options.lemonade = {
+    address = lib.mkOption {
+      type = lib.types.str;
+      readOnly = true;
+      default = "127.0.0.1";
+    };
+    port = lib.mkOption {
+      type = lib.types.port;
+      readOnly = true;
+      default = 2490;
+    };
+    defaultPort = lib.mkOption {
+      type = lib.types.port;
+      readOnly = true;
+      default = 2489;
+      description = "Port that lemonade clients use when given no --port.";
+    };
+  };
+
+  config.flake.modules.homeManager.lemonade =
     { lib, pkgs, ... }:
     let
       # The server listens on all interfaces and allows any address by default.
       serverArgs = [
         "server"
-        "--allow=127.0.0.1,::1"
+        "--allow=${config.lemonade.address}"
+        "--port=${toString config.lemonade.port}"
       ];
     in
     lib.mkMerge [

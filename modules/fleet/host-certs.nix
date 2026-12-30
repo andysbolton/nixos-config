@@ -1,8 +1,4 @@
-{
-  config,
-  lib,
-  ...
-}:
+{ config, lib, ... }:
 let
   fleet = config.fleet;
   signer = {
@@ -10,7 +6,7 @@ let
     ip = fleet.devices.router.addresses.management;
   };
   devicesByAddress = config.fleet.devicesByAddress;
-  tailnet = config.remoteAccess.tailnet;
+  tailnet = config.internet.tailnet;
 in
 {
   flake.modules.nixos = {

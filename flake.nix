@@ -106,6 +106,8 @@
       ...
     }@inputs:
     flake-parts.lib.mkFlake { inherit inputs; } {
+      debug = true;
+
       imports = [
         flake-parts.flakeModules.modules
         (import-tree ./modules)

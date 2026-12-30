@@ -61,7 +61,6 @@
 
   environment.systemPackages = with pkgs; [
     moonlight-qt
-    nixos-anywhere
     waypipe
     (writeShellScriptBin "stream-main" ''
       exec ${moonlight-qt}/bin/moonlight stream \
@@ -102,9 +101,7 @@
     };
   };
 
-  networking = {
-    hostName = "luggable";
-  };
+  networking.hostName = "luggable";
 
   system.stateVersion = "26.05";
 }

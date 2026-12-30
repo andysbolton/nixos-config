@@ -1,4 +1,8 @@
-{ lib, ... }:
+{ config, lib, ... }:
+
+let
+  domain = config.internet.domain;
+in
 {
   flake.modules.nixos.filebrowser-quantum =
     { pkgs, config, ... }:
@@ -40,7 +44,7 @@
                 http = {
                   port = 8772;
                   listen = "127.0.0.1";
-                  externalUrl = "https://upload.andybolton.sh";
+                  externalUrl = "https://upload.${domain}";
                   trustProxyHeaders = true;
                 };
                 server = {

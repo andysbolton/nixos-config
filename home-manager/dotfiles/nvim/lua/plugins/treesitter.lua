@@ -64,13 +64,16 @@ return {
         function() select.select_textobject("@assignment.inner", "textobjects") end,
         { desc = "[I]nside assignment [=]" }
       )
-
       vim.keymap.set(
         { "x", "o" },
         "a;",
         function() select.select_textobject("@statement.outer", "textobjects") end,
         { desc = "[A]round statement [;]" }
       )
+
+      local swap = require "nvim-treesitter-textobjects.swap"
+      vim.keymap.set("n", "<leader>a", function() swap.swap_next "@parameter.inner" end)
+      vim.keymap.set("n", "<leader>A", function() swap.swap_previous "@parameter.inner" end)
 
       local move = require "nvim-treesitter-textobjects.move"
       vim.keymap.set(

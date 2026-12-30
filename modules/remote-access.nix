@@ -1,108 +1,100 @@
 { config, lib, ... }:
 let
-  tailnet = config.remoteAccess.tailnet;
+  tailnet = config.internet.tailnet;
 in
 {
-  options.remoteAccess.tailnet = lib.mkOption {
-    type = lib.types.str;
-    description = "Tailnet name.";
-  };
-
-  config = {
-    remoteAccess.tailnet = "tail4b1b78.ts.net";
-
-    flake.modules = {
-      nixos.remote-access = {
-        services = {
-          eternal-terminal = {
-            enable = true;
-          };
-          openssh = {
-            enable = true;
-            settings.PasswordAuthentication = false;
-          };
-          tailscale = {
-            enable = true;
-            openFirewall = true;
-          };
+  flake.modules = {
+    nixos.remote-access = {
+      services = {
+        eternal-terminal = {
+          enable = true;
         };
-
-        networking.firewall.trustedInterfaces = [ "tailscale0" ];
-
-        systemd.services.tailscaled = {
-          after = [ "network-online.target" ];
-          wants = [ "network-online.target" ];
+        openssh = {
+          enable = true;
+          settings.PasswordAuthentication = false;
+        };
+        tailscale = {
+          enable = true;
+          openFirewall = true;
         };
       };
 
-      darwin.remote-access = {
-        services = {
-          eternal-terminal.enable = true;
-          openssh = {
-            enable = true;
-            extraConfig = ''
-              PasswordAuthentication no
-            '';
-          };
-          tailscale.enable = true;
-        };
+      networking.firewall.trustedInterfaces = [ "tailscale0" ];
 
-        launchd.daemons.tailscaled.serviceConfig = {
-          StandardOutPath = "/tmp/tailscaled.log";
-          StandardErrorPath = "/tmp/tailscaled.err.log";
+      systemd.services.tailscaled = {
+        after = [ "network-online.target" ];
+        wants = [ "network-online.target" ];
+      };
+    };
+
+    darwin.remote-access = {
+      services = {
+        eternal-terminal.enable = true;
+        openssh = {
+          enable = true;
+          extraConfig = ''
+            PasswordAuthentication no
+          '';
         };
+        tailscale.enable = true;
       };
 
-      homeManager.remote-access =
-        let
-          withTailnetHostname = (
-            name: host:
-            {
-              hostname = "${name}.${tailnet}";
-            }
-            // host
-          );
-          lemonadeForward = {
-            # 2490 on the remote side: the remote's own lemonade server holds 2489.
-            RemoteForward = {
-              bind.port = 2490;
-              host.address = "127.0.0.1";
-              host.port = 2489;
+      launchd.daemons.tailscaled.serviceConfig = {
+        StandardOutPath = "/tmp/tailscaled.log";
+        StandardErrorPath = "/tmp/tailscaled.err.log";
+      };
+    };
+
+    homeManager.remote-access =
+      let
+        hosts =
+          (
+            config.hosts
+            |> lib.filterAttrs (_: value: value.ssh != null)
+            |> lib.mapAttrs (
+              host:
+              { ssh, ... }:
+              (
+                {
+                  HostName = "${host}.${tailnet}";
+                }
+                // lib.optionalAttrs (ssh.user != null) { User = ssh.user; }
+                // lib.optionalAttrs ssh.lemonade {
+                  RemoteForward = {
+                    bind.port = config.lemonade.defaultPort;
+                    host = {
+                      inherit (config.lemonade) address port;
+                    };
+                  };
+                }
+              )
+            )
+          )
+          // {
+            jetkvm = {
+              HostName = "jetkvm.${tailnet}";
+              User = "root";
             };
           };
-          hosts =
-            {
-              main = lemonadeForward;
-              portable = lemonadeForward;
-              luggable = lemonadeForward;
-              work = lemonadeForward // {
-                user = "andybolton";
-              };
-              jetkvm = {
-                user = "root";
-              };
-            }
-            |> lib.mapAttrs withTailnetHostname;
-        in
-        {
-          programs.ssh = {
-            enable = true;
-            enableDefaultConfig = false;
-            includes = [ "~/.ssh/config.local" ];
-            extraConfig = ''
-              ServerAliveInterval 15
-              ServerAliveCountMax 4
-              TCPKeepAlive yes
-            '';
-            settings = {
-              "*" = {
-                user = "andy";
-                identityfile = "~/.ssh/id_ed25519";
-              };
-            }
-            // hosts;
-          };
+      in
+      {
+        programs.ssh = {
+          enable = true;
+          enableDefaultConfig = false;
+          includes = [ "~/.ssh/config.local" ];
+          extraConfig = ''
+            ServerAliveInterval 15
+            ServerAliveCountMax 4
+            TCPKeepAlive yes
+          '';
+          settings = {
+            "*" = {
+              User = "andy";
+              IdentityFile = "~/.ssh/id_ed25519";
+            };
+          }
+          // hosts;
         };
-    };
+      };
   };
 }

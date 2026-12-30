@@ -1,18 +1,13 @@
 {
   config,
   inputs,
-  lib,
   pkgs,
   ...
 }:
-let
-  exposed = inputs.self.lib.data "exposed";
-in
 {
   imports = [
     ./hardware-configuration.nix
     ./disko.nix
-    ../../modules/_arrs.nix
     ../../modules/_claude-mem-sync
     ../../modules/_desktop.nix
     ../../modules/_monitoring
@@ -25,8 +20,11 @@ in
     ../../modules/_torrenting.nix
     ../../modules/_uplink-shaping.nix
     ../../modules/_vpn.nix
+    inputs.self.modules.nixos.arrs
     inputs.self.modules.nixos.filebrowser-quantum
+    inputs.self.modules.nixos.meshcentral
     inputs.self.modules.nixos.opnix
+    inputs.self.modules.nixos.proxy
     inputs.self.modules.nixos.pxe
     inputs.self.modules.nixos.sops
     inputs.self.modules.nixos.wireguard
@@ -128,79 +126,6 @@ in
     wgConfPath = config.sops.secrets."proton-vpn.conf".path;
   };
 
-  sops.templates."acme/.env".content = ''
-    CLOUDFLARE_DNS_API_TOKEN=${config.sops.placeholder."cloudflare/api_token"}
-  '';
-
-  security.acme = {
-    acceptTerms = true;
-    defaults.email = "andy.s.bolton@gmail.com";
-    certs =
-      exposed.proxied
-      |> lib.mapAttrs' (
-        service:
-        { sub, ... }:
-        lib.nameValuePair "${sub}.andybolton.sh" {
-          dnsProvider = "cloudflare";
-          group = "nginx";
-          environmentFile = config.sops.templates."acme/.env".path;
-        }
-      );
-  };
-
-  services.nginx = {
-    enable = true;
-    recommendedProxySettings = true;
-    recommendedTlsSettings = true;
-    virtualHosts =
-      (
-        exposed.proxied
-        |> lib.mapAttrs' (
-          service:
-          {
-            sub,
-            port,
-            public,
-          }:
-          let
-            url = "${sub}.andybolton.sh";
-          in
-          (lib.nameValuePair url {
-            listenAddresses = [
-              "100.69.169.2"
-            ]
-            ++ lib.optional public "10.1.1.2";
-            useACMEHost = url;
-            forceSSL = true;
-            locations."/" = {
-              proxyPass = "http://127.0.0.1:${toString port}";
-              proxyWebsockets = true;
-            };
-          })
-        )
-      )
-      // {
-        "_" = {
-          default = true;
-          rejectSSL = true;
-          listenAddresses = [
-            "100.69.169.2"
-            "10.1.1.2"
-          ];
-          root = pkgs.writeTextDir "404.html" ''
-            <!doctype html>
-            <title>404</title>
-            <h1>not found :3</h1>
-          '';
-          extraConfig = ''
-            error_page 404 /404.html;
-          '';
-          locations."/".return = "404";
-        };
-      };
-  };
-  users.users.nginx.extraGroups = [ "acme" ];
-
   # Disabled for now due to the cursed Oct. 7th and Oct. 18th cycle that created an orphaned graphical-session.target.
 
   # services.sunshine = {
@@ -222,33 +147,7 @@ in
   #   ];
   # };
 
-  services.filebrowser-quantum.addToGroup = [ "andy" ];
-
-  services.meshcentral =
-    let
-      mesh = exposed.proxied.meshcentral;
-      meshUrl = "${mesh.sub}.andybolton.sh";
-    in
-    {
-      enable = true;
-      settings.settings = {
-        cert = meshUrl;
-        exactPorts = true;
-        mpsAliasHost = "mps.andybolton.sh";
-        port = mesh.port;
-        redirPort = 0;
-        portBind = "127.0.0.1";
-        tlsOffload = "127.0.0.1";
-      };
-      settings.domains."" = {
-        allowedOrigin = [
-          meshUrl
-        ];
-        certUrl = "https://${meshUrl}";
-        newAccounts = false;
-        passwordRequirements.force2factor = true;
-      };
-    };
+  services.filebrowser-quantum.addToGroup = [ "andy" ]; # TODO: maybe move to filebrowser module
 
   services.printing.enable = true;
   # Arkscan/Zebra usually works with standard CUPS drivers,

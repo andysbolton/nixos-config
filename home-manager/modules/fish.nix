@@ -41,7 +41,8 @@ in
 
 
         if not set -q TMUX; and set -q SSH_CONNECTION
-            exec tmux new-session -A -D -s main
+            tmux has-session -t main 2>/dev/null; or tmux new-session -d -s main
+            exec tmux new-session -t main \; set-option destroy-unattached on
         end
       '';
 

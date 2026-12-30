@@ -40,10 +40,10 @@ in
     iw
     killall
     lswt # list Wayland toplevels
-    mangohud
     moor # pager
     mpv # command-line media player
     nix-diff
+    nixos-anywhere
     nmap
     nvd # diff nix store paths
     pinta # image editor

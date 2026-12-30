@@ -16,20 +16,13 @@ let
     |> builtins.filter (host: builtins.pathExists ../hosts/${host}/keys/age.pub)
     |> lib.flip lib.genAttrs (host: readKey ../hosts/${host}/keys/age.pub);
 
-  hostSettings =
-    host:
-    let
-      path = ../hosts/${host}/data.nix;
-    in
-    if builtins.pathExists path then import path else { };
-
   personalKey = readKey ../keys/andy.age;
 
   access =
     (hostKeys |> lib.mapAttrs' (host: _: lib.nameValuePair "hosts/${host}/secrets.yaml" [ host ]))
     // {
       "secrets.yaml" =
-        hostKeys |> lib.attrNames |> lib.filter (host: (hostSettings host).sharedSecrets or false);
+        hostKeys |> lib.attrNames |> lib.filter (host: config.hosts."${host}".sharedSecrets);
     };
 
   keysFor = hosts: [ personalKey ] ++ map (host: hostKeys.${host}) hosts;
@@ -139,7 +132,7 @@ in
             path: hosts: ''
               diff -u --color=always <(yq '.sops.age[].recipient' ${../. + "/${path}"} | sort) \
                    <(printf '%s\n' ${lib.escapeShellArgs (keysFor hosts)} | sort) \
-                || { echo "Recipients differ: ${path}. Run nix flake .#sops-updatekeys to update recipients."; failed=1; }
+                || { echo "Recipients differ: ${path}. Run nix run .#sops-updatekeys to update recipients."; failed=1; }
             ''
           )
           |> lib.concatLines

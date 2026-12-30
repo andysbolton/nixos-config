@@ -5,15 +5,14 @@ return {
     name = "svelte",
     settings = {},
   },
-  -- linter = { name = "tflint" },
-  -- formatter = {
-  --   name = "terraformls",
-  --   actions = {
-  --     function()
-  --       vim.lsp.buf.format()
-  --       return nil
-  --     end,
-  --   },
-  -- },
+  formatter = {
+    name = "svelte",
+    actions = {
+      function()
+        vim.lsp.buf.format()
+        return nil
+      end,
+    },
+  },
   treesitter = "svelte",
 }

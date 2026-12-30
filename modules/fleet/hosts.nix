@@ -42,6 +42,8 @@ let
     };
 in
 {
+  hosts.router.sharedSecrets = true;
+
   flake.nixosConfigurations = lib.mapAttrs mkHost hosts;
   flake.deploy.nodes = lib.mapAttrs mkDeployNode hosts;
 }

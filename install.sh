@@ -47,6 +47,18 @@ if [ -n "$target" ]; then
     echo "Remote mode runs on your own machine; don't run it as root" >&2
     exit 1
   fi
+
+  if ! command -v nixos-anywhere >/dev/null; then
+    echo "Please install nixos-anywhere to continue." >&2
+    exit 1
+  fi
+
+  if ! ssh -o BatchMode=yes -o ConnectTimeout=5 \
+    -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+    root@"$target" true >&2; then
+    echo "Root access to machine failed, please fix it." >&2
+    exit 1
+  fi
 else
   mode=local
   if [ "$EUID" -ne 0 ]; then

@@ -1,7 +1,20 @@
 { config, inputs, ... }:
+let
+  domain = config.internet.domain;
+in
 {
+  hosts.relay = {
+    ssh = { };
+    wireguard = {
+      role = "hub";
+      host = 1;
+    };
+  };
+
   flake.nixosConfigurations.relay = inputs.nixpkgs.lib.nixosSystem {
-    specialArgs = { inherit inputs; };
+    specialArgs = {
+      inherit inputs;
+    };
     modules = [
       ./configuration.nix
       config.flake.modules.nixos.base
@@ -16,7 +29,7 @@
     let
       region = "sfo3";
       flake = "\${abspath(\"\${path.root}/..\")}";
-      exposed = (inputs.self.lib.data "exposed");
+      byVia = via: config.exposed |> lib.filterAttrs (_: e: e.via == via);
       extraFilesScript = pkgs.writeShellApplication {
         name = "copy-host-ssh";
         runtimeInputs = [ pkgs.sops ];
@@ -56,7 +69,7 @@
             resource.cloudflare_dns_record = lib.mkMerge [
               {
                 relay = {
-                  name = "relay.andybolton.sh";
+                  name = "relay.${domain}";
                   zone_id = "\${data.cloudflare_zone.zone.zone_id}";
                   ttl = 1;
                   type = "A";
@@ -64,12 +77,12 @@
                 };
               }
               (
-                exposed.proxied
+                byVia "proxy"
                 |> lib.mapAttrs (
                   name:
                   { sub, public, ... }:
                   {
-                    name = "${sub}.andybolton.sh";
+                    name = "${sub}.${domain}";
                     zone_id = "\${data.cloudflare_zone.zone.zone_id}";
                     ttl = 1;
                     type = "CNAME";
@@ -90,11 +103,13 @@
                 )
               )
               (
-                exposed.direct
-                |> lib.filterAttrs (_: value: value.sub)
+                byVia "direct"
+                |> lib.filterAttrs (_: e: e.sub != null)
                 |> lib.mapAttrs (
-                  name: _: {
-                    name = "${name}.andybolton.sh";
+                  _:
+                  { sub, ... }:
+                  {
+                    name = "${sub}.${domain}";
                     zone_id = "\${data.cloudflare_zone.zone.zone_id}";
                     ttl = 1;
                     type = "CNAME";

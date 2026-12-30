@@ -6,7 +6,7 @@
 }:
 let
   terraformPath = config.sops.terraformPath;
-  tailnet = (inputs.self.lib.data "internet").tailnet;
+  tailnet = config.internet.tailnet;
 in
 {
   imports = [ inputs.terranix.flakeModule ];
