@@ -131,6 +131,7 @@ in
           let
             spaceIndex =
               n:
+              # bash
               ''yabai -m query --spaces --display | jq -r 'map(select(."is-native-fullscreen" == false))[${toString (n - 1)}].index // empty${"'"}'';
             focusSpace =
               n: ''cmd - ${toString n} : set i (${spaceIndex n}); test -n "$i"; and yabai -m space --focus "$i"'';
