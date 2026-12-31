@@ -105,6 +105,7 @@ in
     go
     httpie # user-friendly HTTP client
     hwatch
+    inotify-tools
     iperf
     jo
     jq
@@ -210,6 +211,7 @@ in
 
       # Debug adapters
       delve # dlv, used by nvim-dap-go
+      vscode-js-debug # js-debug, the pwa-node adapter in plugins/dap.lua
     ];
   };
 

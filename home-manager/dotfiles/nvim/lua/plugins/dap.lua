@@ -53,6 +53,28 @@ return {
       callback { type = "server", host = config.host or "127.0.0.1", port = config.port or 8086 }
     end
 
+    -- js-debug listens on ::1 by default; pin both sides to IPv4.
+    dap.adapters["pwa-node"] = {
+      type = "server",
+      host = "127.0.0.1",
+      port = "${port}",
+      executable = { command = "js-debug", args = { "${port}", "127.0.0.1" } },
+    }
+
+    -- Vitest needs one worker for the inspector, and runs tests in a child process.
+    local vitest = {
+      type = "pwa-node",
+      request = "launch",
+      name = "Vitest: current file",
+      program = "${workspaceFolder}/node_modules/vitest/vitest.mjs",
+      args = { "run", "${file}", "--no-file-parallelism" },
+      cwd = "${workspaceFolder}",
+      autoAttachChildProcesses = true,
+      skipFiles = { "<node_internals>/**", "**/node_modules/**" },
+    }
+    dap.configurations.typescript = { vitest }
+    dap.configurations.javascript = { vitest }
+
     -- vim.keymap.set("n", "<F5>", dap.continue, { desc = "Debug: Start/Continue" })
     -- vim.keymap.set("n", "<F11>", dap.step_into, { desc = "Debug: Step Into" })
     -- vim.keymap.set("n", "<F10>", dap.step_over, { desc = "Debug: Step Over" })

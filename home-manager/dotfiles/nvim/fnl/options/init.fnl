@@ -6,6 +6,9 @@
 ;; Enable mouse mode
 (set vim.o.mouse :a)
 
+;; Save in place, so LSP file watchers see "changed" rather than delete + create.
+(set vim.o.backupcopy :yes)
+
 ;; Sync clipboard between OS and Neovim.
 (set vim.o.clipboard :unnamedplus)
 
@@ -16,9 +19,11 @@
 ;; Open file:// URIs in this nvim instead of xdg-open.
 (let [system-open vim.ui.open]
   (set vim.ui.open (fn [path opt]
-                     (let [(uri line) (path:match "^(file://[^#]*)#?L?(%d*)$")]
+                     (let [(uri frag) (path:match "^(file://[^#]*)#?(.*)$")]
                        (if uri
-                           (do
+                           ;; #L42, #42, #L42,5 and URL-encoded #L42%2C5 (ts_ls)
+                           (let [(line col) (: (vim.uri_decode frag) :match
+                                               "^L?(%d*),?(%d*)")]
                              (when (not= (. (vim.api.nvim_win_get_config 0)
                                             :relative)
                                          "")
@@ -26,7 +31,11 @@
                              (vim.cmd.edit (vim.fn.fnameescape (vim.uri_to_fname uri)))
                              (when (not= line "")
                                (vim.api.nvim_win_set_cursor 0
-                                                            [(tonumber line) 0]))
+                                                            [(tonumber line)
+                                                             (math.max 0
+                                                                       (- (or (tonumber col)
+                                                                              1)
+                                                                          1))]))
                              nil)
                            (system-open path opt))))))
 

@@ -17,12 +17,21 @@
                       snip-loader (require :luasnip.loaders.from_vscode)
                       luasnip (require :luasnip)]
                   (luasnip.config.setup {})
+                  ;; friendly-snippets only maps its JS snippets (incl. describe/it) to javascript
+                  (luasnip.filetype_extend :typescript [:javascript])
                   (snip-loader.lazy_load)
                   (cmp.setup {:snippet {:expand #(luasnip.lsp_expand $1.body)}
+                              ;; highlight the first item, so <CR> accepts it right away
+                              :completion {:completeopt "menu,menuone,noinsert"}
                               :window {:completion (cmp.config.window.bordered)
                                        :documentation (cmp.config.window.bordered)}
-                              :mapping (cmp.mapping.preset.insert {:<C-n> (cmp.mapping.select_next_item)
-                                                                   :<C-p> (cmp.mapping.select_prev_item)
+                              :mapping (cmp.mapping.preset.insert {;; like the preset, but highlight without inserting the text
+                                                                   :<C-n> (cmp.mapping #(if (cmp.visible)
+                                                                                            (cmp.select_next_item {:behavior cmp.SelectBehavior.Select})
+                                                                                            (cmp.complete)))
+                                                                   :<C-p> (cmp.mapping #(if (cmp.visible)
+                                                                                            (cmp.select_prev_item {:behavior cmp.SelectBehavior.Select})
+                                                                                            (cmp.complete)))
                                                                    :<C-e> (cmp.mapping.abort)
                                                                    :<CR> (cmp.mapping (fn [fallback]
                                                                                         (let [entry (cmp.get_selected_entry)]

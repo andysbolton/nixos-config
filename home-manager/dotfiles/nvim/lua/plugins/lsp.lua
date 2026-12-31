@@ -141,6 +141,7 @@ return {
       local capabilities = vim.lsp.protocol.make_client_capabilities()
       -- nvim-cmp supports additional completion capabilities, so broadcast that to servers
       capabilities = require("cmp_nvim_lsp").default_capabilities(capabilities)
+      capabilities.workspace = { didChangeWatchedFiles = { dynamicRegistration = true } }
 
       -- Language servers are provided by nix (see programs.neovim.extraPackages),
       -- so we just configure and enable them here.

@@ -1,10 +1,28 @@
+local function cli(...)
+  local args = { ... }
+  return function() require("codecompanion").cli(unpack(args)) end
+end
+
+local function cli_exists()
+  for _, b in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.bo[b].filetype == "codecompanion_cli" then return true end
+  end
+  return false
+end
+
 return {
   {
     "olimorris/codecompanion.nvim",
     keys = {
       {
         "<leader>at",
-        function() require("codecompanion").toggle_cli() end,
+        function()
+          if cli_exists() then
+            require("codecompanion").toggle_cli()
+          else
+            cli { resume = true }()
+          end
+        end,
         silent = true,
         desc = "[A]I: [T]oggle Code Companion",
       },
@@ -26,36 +44,34 @@ return {
       },
       {
         "<leader>aa",
-        function() require("codecompanion").cli { prompt = true } end,
+        cli { prompt = true },
         mode = { "n", "v" },
         silent = true,
         desc = "[A]I: [a]sk (compose prompt)",
       },
       {
         "<leader>ab",
-        function() require("codecompanion").cli("#{this}", { focus = false }) end,
+        cli("#{this}", { focus = false }),
         mode = { "n", "v" },
         silent = true,
         desc = "[A]I: send [b]uffer/selection as context",
       },
       {
         "<leader>af",
-        function()
-          require("codecompanion").cli("Fix these diagnostics: #{diagnostics}", { focus = false, submit = true })
-        end,
+        cli("Fix these diagnostics: #{diagnostics}", { focus = false, submit = true }),
         silent = true,
         desc = "[A]I: [f]ix diagnostics",
       },
       {
         "<leader>ae",
-        function() require("codecompanion").cli("Explain #{this}", { prompt = true }) end,
+        cli("Explain #{this}", { prompt = true }),
         mode = "v",
         silent = true,
         desc = "[A]I: [e]xplain selection",
       },
       {
         "<leader>ao",
-        function() require("codecompanion").cli("#{terminal}", { focus = false }) end,
+        cli("#{terminal}", { focus = false }),
         silent = true,
         desc = "[A]I: send terminal [o]utput",
       },
@@ -160,6 +176,7 @@ return {
                 -- terminal (anthropics/claude-code#109200).
                 cmd = "env",
                 args = { "-u", "TMUX", "claude" },
+                resume_args = { "--continue" },
                 description = "Claude Code CLI",
                 provider = "terminal",
               },
@@ -170,7 +187,7 @@ return {
           cli = {
             window = {
               layout = "vertical",
-              full_height = true,
+              full_height = false,
               width = 0.375,
             },
           },

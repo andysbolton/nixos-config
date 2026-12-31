@@ -41,8 +41,7 @@ return {
 
       require("bufferline").setup {
         options = {
-          separator_style = "slant",
-          buffer_close_icon = "✕",
+          show_buffer_close_icons = false,
           indicator = {
             icon = "",
           },
@@ -50,14 +49,18 @@ return {
             {
               filetype = "neo-tree",
             },
+            -- {
+            --   filetype = "codecompanion_cli",
+            -- },
           },
           ---@diagnostic disable-next-line: undefined-field
-          numbers = function(opts) return string.format("%s.%s", opts.ordinal, opts.lower(opts.id)) end,
+          numbers = function(opts) return string.format("%s (%s)", opts.ordinal, opts.id) end,
         },
       }
     end,
   },
   {
+    -- TODO: figure out something longterm
     "andysbolton/modes.nvim",
     event = "VeryLazy",
     -- dir = "/home/andy/code/modes.nvim",
@@ -72,12 +75,12 @@ return {
     event = "VeryLazy",
     config = function()
       require("lualine").setup {
+        extensions = { "lazy" },
         options = {
           icons_enabled = true,
           theme = vim.g.theme and vim.g.theme.lualine or "auto",
           disabled_filetypes = { "neo-tree" },
         },
-        extensions = { "lazy" },
         sections = {
           lualine_c = {
             {

@@ -16,29 +16,18 @@ return {
     "rmagatti/auto-session",
     priority = 100,
     config = function()
-      ---@diagnostic disable-next-line: missing-fields
-      -- an unguarded :Neotree close would drag the lazy-loaded plugin in
-      -- via its cmd trigger on every session save/restore
-      local close_neotree = function()
-        if package.loaded["neo-tree"] then vim.cmd "Neotree close" end
-      end
       require("auto-session").setup {
         log_level = "error",
         -- default (true) registers the telescope session-lens extension at
         -- startup, force-loading the otherwise lazy telescope
         session_lens = { load_on_setup = false },
-        pre_save_cmds = {
-          close_neotree,
-        },
-        pre_restore_cmds = {
-          close_neotree,
-        },
+        close_filetypes_on_save = { "checkhealth", "codecompanion_cli", "neo-tree" },
         post_restore_cmds = {
           -- localoptions restores a winfixwidth that leaked from neo-tree; with it, a new
           -- full-height split (e.g. CodeCompanion CLI) takes all its width from neo-tree
           function()
             for _, win in ipairs(vim.api.nvim_list_wins()) do
-              vim.wo[win][0].winfixwidth = false
+              -- vim.wo[win][0].winfixwidth = false
             end
           end,
           function()
@@ -50,12 +39,12 @@ return {
       }
       -- localoptions records each buffer's filetype in the session, so restore
       -- doesn't depend on filetype detection (see nvim-session-restore-ft-poisoning)
-      vim.o.sessionoptions = "blank,buffers,curdir,folds,help,tabpages,winsize,winpos,localoptions"
+      vim.o.sessionoptions = "blank,buffers,curdir,folds,help,tabpages,winsize,winpos,localoptions,terminal"
     end,
   },
   {
-    "folke/snacks.nvim",
     priority = 1000,
+    "folke/snacks.nvim",
     lazy = false,
     keys = {
       ---@diagnostic disable-next-line: undefined-global

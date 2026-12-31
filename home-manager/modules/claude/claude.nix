@@ -33,6 +33,18 @@
           ".nix" = "nix";
         };
       };
+      typescript = {
+        command = lib.getExe pkgs.typescript-language-server;
+        args = [ "--stdio" ];
+        extensionToLanguage = {
+          ".ts" = "typescript";
+          ".tsx" = "typescriptreact";
+          ".mts" = "typescript";
+          ".cts" = "typescript";
+          ".js" = "javascript";
+          ".jsx" = "javascriptreact";
+        };
+      };
     };
     plugins =
       let

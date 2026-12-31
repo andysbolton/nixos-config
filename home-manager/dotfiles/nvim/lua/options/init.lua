@@ -3,6 +3,7 @@ vim.o.hlsearch = true
 vim.wo.number = true
 vim.wo.relativenumber = true
 vim.o.mouse = "a"
+vim.o.backupcopy = "yes"
 vim.o.clipboard = "unnamedplus"
 if (os.getenv("SSH_TTY") or os.getenv("SSH_CONNECTION")) then
   vim.g.clipboard = "lemonade"
@@ -11,15 +12,16 @@ end
 do
   local system_open = vim.ui.open
   local function _2_(path, opt)
-    local uri, line = path:match("^(file://[^#]*)#?L?(%d*)$")
+    local uri, frag = path:match("^(file://[^#]*)#?(.*)$")
     if uri then
+      local line, col = vim.uri_decode(frag):match("^L?(%d*),?(%d*)")
       if (vim.api.nvim_win_get_config(0).relative ~= "") then
         vim.api.nvim_win_close(0, false)
       else
       end
       vim.cmd.edit(vim.fn.fnameescape(vim.uri_to_fname(uri)))
       if (line ~= "") then
-        vim.api.nvim_win_set_cursor(0, {tonumber(line), 0})
+        vim.api.nvim_win_set_cursor(0, {tonumber(line), math.max(0, ((tonumber(col) or 1) - 1))})
       else
       end
       return nil
